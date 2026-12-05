@@ -163,6 +163,9 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.desklist{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow-y:auto;margin-top:6px;border:1px solid #E6E3DC;border-radius:10px;padding:4px}
+.desklist button{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;border-radius:7px;font-size:13.5px}.desklist button:hover{background:var(--soft)}
+.desklist small{color:var(--mute);margin-left:auto;font-size:11px}
 .etitle{font-size:20px!important;font-weight:600;height:46px!important;border:0!important;border-bottom:2px solid #E6E3DC!important;border-radius:0!important;padding:0 4px!important;margin-bottom:6px}
 .etitle:focus{outline:none;border-bottom-color:var(--blue)!important}
 .erow{display:flex;gap:10px;align-items:flex-start;margin-top:10px}.eic{width:22px;flex:none;text-align:center;font-size:15px;padding-top:9px;filter:grayscale(1);opacity:.65}
@@ -380,7 +383,8 @@ html.mono,html.mono body{height:100%;overflow:hidden}
     <label for="slName">Назва</label><input id="slName" placeholder="Наприклад: Концепти служіння" autocomplete="off">
     <label for="slUrl">Адреса або шлях до папки</label><input id="slUrl" placeholder="https://… або C:\\Папка" autocomplete="off">
     <div id="slPick" class="pickrow" hidden style="margin-top:8px"><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
-    <p class="hint" style="margin:8px 0 0">Ярлик з робочого столу чи будь-який файл можна просто <b>перетягнути мишкою сюди</b>, тоді відкриватиметься саме він.</p>
+    <div id="slDesk" hidden style="margin-top:8px"><button type="button" class="ghost" id="slDeskBtn">Ярлик з робочого столу ▾</button><div id="slDeskList" class="desklist" hidden></div></div>
+    <p class="hint" style="margin:6px 0 0">Ярлик можна також перетягнути мишкою з робочого столу прямо сюди.</p>
     <label for="slNote">Коротко, про що (необовʼязково)</label><input id="slNote" autocomplete="off">
     <div class="dbtn"><button type="button" id="slCancel">Скасувати</button><button class="pri" id="slOk">Додати</button></div>
   </form>
@@ -741,23 +745,34 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lnew]'); if (!b) return;
   const k = b.dataset.lnew; $('#slForm').dataset.kind = k; $('#slForm').reset(); delete $('#slForm').dataset.editId; $('#slOk').textContent = 'Додати';
   $('#slTitle').textContent = k === 'work' ? 'Нове посилання · Для роботи' : 'Нове посилання · Ідеї та референси';
-  $('#slPick').hidden = !APP; $('#slDlg').showModal(); $('#slName').focus();
+  $('#slPick').hidden = !APP; $('#slDesk').hidden = !APP; $('#slDeskList').hidden = true; $('#slDlg').showModal(); $('#slName').focus();
 });
 $('#slCancel').addEventListener('click', () => $('#slDlg').close());
+$('#slDeskBtn').addEventListener('click', async () => {
+  const box = $('#slDeskList'); if (!box.hidden) { box.hidden = true; return; }
+  const items = await inv('desktop_items').catch(() => []);
+  const nm = (p) => p.split(/[\\/]/).pop();
+  box.innerHTML = items.map((p) => { const n = nm(p), m = /\.(lnk|url)$/i.test(n); return `<button type="button" data-dp="${esc(p)}">${m ? '↗' : '📄'} ${esc(n.replace(/\.(lnk|url)$/i, ''))}<small>${m ? 'ярлик' : esc((n.match(/\.(\w+)$/) || [, 'папка'])[1])}</small></button>`; }).join('') || '<span class="hint" style="padding:6px">На робочому столі нічого не знайшов</span>';
+  box.hidden = false;
+});
+$('#slDeskList').addEventListener('click', (e) => { const b = e.target.closest('[data-dp]'); if (!b) return; const p = b.dataset.dp; $('#slUrl').value = p; if (!$('#slName').value.trim()) $('#slName').value = p.split(/[\\/]/).pop().replace(/\.(lnk|url)$/i, ''); $('#slDeskList').hidden = true; $('#slName').focus(); });
 $('#slDlg').addEventListener('close', () => { delete $('#slForm').dataset.editId; $('#slOk').textContent = 'Додати'; });
 // перетягування файлів і ярликів з Провідника / робочого столу у хаб
 if (APP && window.__TAURI__.event) {
   const baseName = (p) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop().replace(/\.(lnk|url)$/i, '');
-  window.__TAURI__.event.listen('tauri://drag-drop', (ev) => {
-    const p = ((ev.payload && ev.payload.paths) || [])[0]; if (!p) return;
+  let lastDrop = 0;
+  const onDrop = (ev) => {
+    const pl = ev.payload || {}; if (pl.type && pl.type !== 'drop') return;
+    const p = (pl.paths || [])[0]; if (!p || Date.now() - lastDrop < 300) return; lastDrop = Date.now();
     let nameEl, urlEl;
     if ($('#lnkDlg').open) { nameEl = $('#ulName'); urlEl = $('#ulUrl'); }
     else {
-      if (!$('#slDlg').open) { if (!cur()) return; $('#slForm').dataset.kind = 'work'; $('#slForm').reset(); $('#slTitle').textContent = 'Нове посилання · Для роботи'; $('#slPick').hidden = false; $('#slDlg').showModal(); }
+      if (!$('#slDlg').open) { if (!cur()) return; $('#slForm').dataset.kind = 'work'; $('#slForm').reset(); $('#slTitle').textContent = 'Нове посилання · Для роботи'; $('#slPick').hidden = false; $('#slDesk').hidden = false; $('#slDlg').showModal(); }
       nameEl = $('#slName'); urlEl = $('#slUrl');
     }
     urlEl.value = p; if (!nameEl.value.trim()) nameEl.value = baseName(p); nameEl.focus(); nameEl.select();
-  });
+  };
+  try { window.__TAURI__.webviewWindow.getCurrentWebviewWindow().onDragDropEvent(onDrop); } catch (_) { window.__TAURI__.event.listen('tauri://drag-drop', onDrop); }
 }
 const openL = {};
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ltog]'); if (!b) return; const g = b.closest('.lgrp'); const k = b.dataset.ltog; openL[k] = !g.classList.contains('open'); g.classList.toggle('open', openL[k]); if (openL[k]) g.querySelector('.lform input').focus(); });
@@ -1393,7 +1408,7 @@ document.addEventListener('click', (e) => {
     const l = (act === 'editUl' ? D.links : s.links).find((x) => x.id === id); if (!l) return;
     const f = $('#slForm'); f.reset(); f.dataset.kind = l.kind || 'work'; f.dataset.editId = id; f.dataset.target = act === 'editUl' ? 'ul' : 'sph';
     $('#slTitle').textContent = 'Редагувати посилання'; $('#slName').value = l.name; $('#slUrl').value = l.url; $('#slNote').value = l.note || '';
-    $('#slOk').textContent = 'Зберегти'; $('#slPick').hidden = !APP;
+    $('#slOk').textContent = 'Зберегти'; $('#slPick').hidden = !APP; $('#slDesk').hidden = !APP; $('#slDeskList').hidden = true;
     if ($('#lnkDlg').open) $('#lnkDlg').close();
     $('#slDlg').showModal(); $('#slName').focus(); return;
   }

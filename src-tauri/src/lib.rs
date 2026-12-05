@@ -159,6 +159,27 @@ async fn pick_path(app: AppHandle, folder: bool) -> Result<Option<String>, Strin
     }
 }
 
+/// Ярлики й файли з робочого столу (свого і загального). Вікно вибору файлу Windows підміняє ярлик програмою, тому даємо вибрати зі списку.
+#[tauri::command]
+fn desktop_items(app: AppHandle) -> Vec<String> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Ok(d) = app.path().desktop_dir() { dirs.push(d); }
+    if let Ok(p) = std::env::var("PUBLIC") { dirs.push(PathBuf::from(p).join("Desktop")); }
+    let mut out = Vec::new();
+    for d in dirs {
+        if let Ok(rd) = fs::read_dir(&d) {
+            for e in rd.flatten() {
+                let p = e.path();
+                let name = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+                if name == "desktop.ini" || name.starts_with('.') || name.starts_with('~') { continue; }
+                out.push(p.to_string_lossy().into_owned());
+            }
+        }
+    }
+    out.sort_by_key(|x| x.to_lowercase());
+    out
+}
+
 /// Відкриває локальну папку чи файл у Провіднику / програмі за замовчуванням.
 #[tauri::command]
 fn open_local(app: AppHandle, path: String) -> Result<(), String> {
@@ -471,7 +492,7 @@ pub fn run() {
                 let _ = w.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, google_login, google_status, google_logout, google_api])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }
