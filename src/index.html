@@ -147,11 +147,26 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .zone{border-radius:22px;padding:16px;border:1px solid rgba(0,0,0,.07);display:flex;flex-direction:column;gap:12px}
 .zh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#3D3A35;padding:0 2px}
 .zh .zx{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.mrow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px}
+.lgrp:not(.open) .lform{display:none !important}.lgrp.open .ltog{display:none}
+.mono main{gap:12px;padding:16px 18px}
+.mono main .grid2{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:12px}
+.mono .mkan{flex:1 1 0;min-height:0}.mono .mkan .kan{flex:1;min-height:0}.mono .kcol{min-height:0;overflow-y:auto}
+.mono .mrow{flex:0 0 38%;min-height:0}
+.mono .mrow .box{min-height:0;overflow-y:auto;padding:12px}
+.mono .mnotes .notes{grid-template-columns:1fr;order:2}.mono .mnotes .add{max-width:none!important}
+.mono .lgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mono .lgrp{padding:10px}.mono .lgh{flex-wrap:nowrap;white-space:nowrap}.mono .lgh b{overflow:hidden;text-overflow:ellipsis}.mono .lgh .hint{display:none}
+.mono .kcard{position:relative;padding:8px 10px 8px 12px}.mono .kcard .kact{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:#fff;border-radius:8px;opacity:0}.mono .kcard:hover .kact{opacity:1}
+.mono .kcol{gap:6px;padding:8px}.mono .box{padding:12px;gap:6px}.mono .note{padding:7px 30px 7px 10px}
+.mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
+.mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
+.ltog{font-size:13px}
 html.mono,html.mono body{height:100%;overflow:hidden}
 .mono .wrap{box-sizing:border-box;overflow:hidden}
 .mono .row{flex-wrap:nowrap;align-items:stretch;min-height:0}
 .mono .row.top{flex:1 1 0}
-.mono .row.bot{flex:0 0 36%}
+.mono .row.bot{flex:0 0 31%}
 .mono nav,.mono main,.mono aside,.mono .z-lnk{min-height:0;overflow-y:auto;overflow-x:hidden}
 .mono .z-stk{min-height:0;overflow:hidden}
 .mono .stks{flex:1 1 0;min-height:0;height:auto!important;overflow:auto}
@@ -513,6 +528,8 @@ function renderSpheres() {
       <span class="ct">${s.tasks.filter((t) => tStatus(t) !== 'done').length}</span>
     </button>`).join('');
 }
+const openL = {};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ltog]'); if (!b) return; const g = b.closest('.lgrp'); const k = b.dataset.ltog; openL[k] = !g.classList.contains('open'); g.classList.toggle('open', openL[k]); if (openL[k]) g.querySelector('.lform input').focus(); });
 function renderMain() {
   const s = cur(); const m = $('#main'); m.style.borderTopColor = s ? s.color : '';
   if (!s) { m.innerHTML = '<p class="hint">Додай першу сферу зліва.</p>'; return; }
@@ -521,7 +538,7 @@ function renderMain() {
       <h2>${esc(s.name)}</h2><span class="hint">${esc(s.sub)}</span>
       <button class="ghost" id="editSphere" style="margin-left:auto">Змінити сферу</button></div>
     <div class="grid2">
-      <section class="box" style="grid-column:1/-1"><h3>Зробити</h3>
+      <section class="box mkan" style="grid-column:1/-1"><h3>Зробити</h3>
         <div class="kan">${COLS.map(([st, title, col]) => { const list = s.tasks.filter((t) => tStatus(t) === st); return `
           <div class="kcol" data-col="${st}">
             <div class="kh"><span style="width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:${col}"></span><b>${title}</b><span class="kc">${list.length}</span></div>
@@ -535,15 +552,16 @@ function renderMain() {
             ${st === 'done' && list.length ? '<button class="ghost" data-act="clearDone" style="align-self:flex-start">Прибрати виконані</button>' : ''}
           </div>`; }).join('')}</div>
       </section>
-      <section class="box" style="grid-column:1/-1"><h3>Нотатки</h3>
+      <div class="mrow">
+      <section class="box mnotes"><h3>Нотатки</h3>
         <div class="notes">${s.notes.map((n) => `<div class="note" data-id="${n.id}"><div contenteditable="plaintext-only" data-edit="note" style="outline:none">${esc(n.text)}</div>${xBtn('delNote', 'Видалити нотатку')}</div>`).join('')}</div>
         <form class="add" data-form="note" style="max-width:520px"><input placeholder="Нова нотатка…" aria-label="Нова нотатка"><button>+</button></form>
       </section>
-      <section class="box" style="grid-column:1/-1"><h3>Посилання сфери</h3>
+      <section class="box mlinks"><h3>Посилання сфери</h3>
         <div class="lgrid">${[['work', 'Для роботи', 'те, чим користуєшся напряму', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'],
           ['idea', 'Ідеї та референси', 'натхнення, концепти, цікаве', '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>']].map(([k, title, sub, ic]) => `
-          <div class="lgrp lg-${k}">
-              <div class="lgh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><b>${title}</b><span class="hint">${sub}</span></div>
+          <div class="lgrp lg-${k} ${openL[k] || !s.links.some((l) => (l.kind || 'work') === k) ? 'open' : ''}">
+              <div class="lgh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><b>${title}</b><span class="hint">${sub}</span><button type="button" class="ghost ltog" data-ltog="${k}" style="margin-left:auto" title="Додати посилання">+ Додати</button></div>
               <form class="add lform" data-form="link" data-kind="${k}">
                 <input placeholder="Назва" aria-label="Назва посилання">
                 <input placeholder="https://… або шлях" aria-label="Адреса">
@@ -561,6 +579,7 @@ function renderMain() {
             </div>
           </div>`).join('')}</div>
       </section>
+      </div>
     </div>`;
 }
 /* ---------- дошка стікерів: вільне розміщення і шари ---------- */
