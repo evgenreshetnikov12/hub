@@ -1161,6 +1161,20 @@ document.addEventListener('focusout', (e) => {
   if (!v) { list.splice(list.indexOf(it), 1); save(); render(); return; }
   it.text = v; save(); if (k === 'task') renderSpheres();
 });
+// автозбереження під час набору: через секунду після останньої літери, без перемальовування
+let typeT = null;
+document.addEventListener('input', (e) => {
+  const el = e.target.closest && e.target.closest('[data-edit]'); if (!el) return;
+  clearTimeout(typeT);
+  typeT = setTimeout(() => {
+    if (!el.isConnected) return;
+    const v = el.innerText.trim(); if (!v) return;
+    const k = el.dataset.edit, row = el.closest('[data-id]'); if (!row) return;
+    if (k === 'stk') { saveStk(el); return; }
+    const s = cur(), list = k === 'task' ? s.tasks : k === 'note' ? s.notes : null; if (!list) return;
+    const it = list.find((x) => x.id === row.dataset.id); if (it && it.text !== v) { it.text = v; save(); }
+  }, 1000);
+});
 function saveStk(el) {
   const it = D.stickers.find((x) => x.id === el.closest('[data-id]').dataset.id); if (!it) return;
   if (!el.innerText.trim()) { D.stickers.splice(D.stickers.indexOf(it), 1); save(); renderStickers(); return; }

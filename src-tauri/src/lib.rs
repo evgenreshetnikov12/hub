@@ -75,7 +75,16 @@ fn load_data(app: AppHandle) -> Result<String, String> {
     if !path.exists() {
         return Ok(String::new());
     }
-    fs::read_to_string(path).map_err(|e| e.to_string())
+    // якщо основний файл пошкоджений (наприклад, світло вимкнули під час запису) — беремо резервну копію
+    let main = fs::read_to_string(&path).unwrap_or_default();
+    if serde_json::from_str::<serde_json::Value>(&main).is_ok() {
+        return Ok(main);
+    }
+    let bak = path.with_file_name("hub-data.bak.json");
+    match fs::read_to_string(&bak) {
+        Ok(b) if serde_json::from_str::<serde_json::Value>(&b).is_ok() => Ok(b),
+        _ => Ok(main),
+    }
 }
 
 /// Записує дані атомарно: спершу у тимчасовий файл, потім заміна. Попередня версія лишається як .bak
@@ -85,7 +94,12 @@ fn save_data(app: AppHandle, data: String) -> Result<String, String> {
     let dir = data_dir(&app)?;
     let path = dir.join(FILE);
     let tmp = dir.join("hub-data.json.tmp");
-    fs::write(&tmp, data.as_bytes()).map_err(|e| e.to_string())?;
+    {
+        use std::io::Write;
+        let mut f = fs::File::create(&tmp).map_err(|e| e.to_string())?;
+        f.write_all(data.as_bytes()).map_err(|e| e.to_string())?;
+        f.sync_all().map_err(|e| e.to_string())?; // дописати на диск фізично, а не лише в кеш Windows
+    }
     if path.exists() {
         let _ = fs::copy(&path, dir.join("hub-data.bak.json"));
     }
