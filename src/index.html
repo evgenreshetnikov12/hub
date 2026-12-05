@@ -364,6 +364,9 @@ html.mono,html.mono body{height:100%;overflow:hidden}
     <div style="display:flex;gap:8px;align-items:center"><span class="hint" id="sFolder" style="flex:1;word-break:break-all">не обрано</span><button type="button" class="ghost" id="sPick">Змінити</button></div>
     <div id="sAppFolder" hidden style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="ghost" id="sOpen">Відкрити папку</button><button type="button" class="ghost" id="sReset">Повернути стандартне місце</button></div>
     <p class="hint" id="sAppHint" hidden>Можна вибрати, наприклад, папку на Google Диску або в OneDrive. Тоді дані будуть і в хмарі. Якщо в обраній папці вже є дані хаба, програма відкриє їх.</p>
+    <label for="sTg">Telegram-бот: код підключення</label>
+    <input id="sTg" placeholder="Вставте код з бота (кнопка «🔗 Підключити Хаб»)" autocomplete="off" spellcheck="false">
+    <p class="hint" id="sTgState">Сфери, задачі, стікери й посилання синхронізуються з ботом. Ключі Google і календарі лишаються тільки на цьому ПК.</p>
     <label>Резервна копія</label>
     <div style="display:flex;gap:12px"><button type="button" class="ghost" id="sExport">Завантажити копію</button><button type="button" class="ghost" id="sImport">Відновити з файлу</button></div>
     <input type="file" id="sFile" accept=".json" hidden>
@@ -553,6 +556,7 @@ function save() {
   localStorage.setItem(KEY, JSON.stringify(D));
   clearTimeout(saveTimer);
   saveTimer = setTimeout(writeFile, 400);
+  if (typeof tgSoon === 'function') tgSoon();
 }
 async function writeFile() {
   if (APP) {
@@ -1587,13 +1591,14 @@ $('#sCity').addEventListener('input', () => {
     } catch (e) { $('#sCityRes').innerHTML = '<span class="hint">Немає зʼєднання з сервісом погоди.</span>'; }
   }, 300);
 });
-function openSettings() { $('#sFit').checked = !D.settings.noFit; pickedPlace = null; $('#sCityRes').innerHTML = ''; showPicked(); $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
+function openSettings() { $('#sFit').checked = !D.settings.noFit; pickedPlace = null; $('#sCityRes').innerHTML = ''; showPicked(); $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#sTg').value = D.settings.tg || ''; $('#settings').showModal(); }
 $('#openSettings').onclick = openSettings;
 $('#settings').addEventListener('close', () => {
   if ($('#settings').returnValue !== 'ok') return;
   const cityV = $('#sCity').value.trim();
   if (pickedPlace) D.settings.place = pickedPlace; else if (!D.settings.place || D.settings.place.name !== cityV) D.settings.place = null;
   D.settings.city = cityV; D.settings.cal = $('#sCal').value.split(/\s+/).map((x) => x.trim()).filter(Boolean).join('\n'); D.settings.noFit = !$('#sFit').checked; refit();
+  const tgV = $('#sTg').value.trim(); if (tgV !== (D.settings.tg || '')) { D.settings.tg = tgV; localStorage.removeItem(TG_BASE); if (tgV) tgState('Підключаюсь…'); tgSoon(300); }
   save(); renderWeek(); loadWeather(); loadIcs(true);
   if (APP) inv($('#sAuto').checked ? 'plugin:autostart|enable' : 'plugin:autostart|disable').catch(() => {});
 });
@@ -1665,6 +1670,80 @@ document.addEventListener('click', (e) => {
   const u = a.getAttribute('href'); if (!/^(https?|mailto|tg|obsidian):/i.test(u)) return;
   e.preventDefault(); e.stopPropagation(); inv('plugin:opener|open_url', { url: u }).catch(() => {});
 }, true);
+/* ---------- синхронізація з Telegram-ботом (хмара Cloudflare) ---------- */
+// Спільні з ботом дані: сфери, стікери, кошик, посилання, місто для погоди. Google-ключі й календарі лишаються тільки на ПК.
+var tgTimer = null, tgBusy = false, tgPtr = 0;
+const TG_BASE = 'hub-tg-base';
+function tgCfg() { const v = String(D.settings.tg || '').trim(), i = v.indexOf('#'); return i > 8 ? { url: v.slice(0, i).replace(/\/+$/, ''), key: v.slice(i + 1) } : null; }
+const tgShared = () => ({ spheres: D.spheres, stickers: D.stickers, trash: D.trash || [], links: D.links || [], wx: { city: D.settings.city || '', place: D.settings.place || null } });
+const tgState = (t, warn) => { const el = $('#sTgState'); if (el) { el.textContent = t; el.style.color = warn ? '#B3261E' : ''; } };
+const jeq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+const idList = (x) => Array.isArray(x) && x.every((i) => isObj(i) && i.id != null);
+// Тристороннє злиття: o — що було після минулої синхронізації, a — тут, b — у хмарі. Конфлікт виграє ПК.
+function merge3(o, a, b) {
+  if (jeq(a, b)) return a;
+  if (o !== undefined && jeq(o, a)) return b;
+  if (o !== undefined && jeq(o, b)) return a;
+  if (idList(a) && idList(b) && (o === undefined || o === null || idList(o))) return mergeList(o || [], a, b);
+  if (isObj(a) && isObj(b)) { const r = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach((k) => { const v = merge3(isObj(o) ? o[k] : undefined, a[k], b[k]); if (v !== undefined) r[k] = v; }); return r; }
+  return a;
+}
+function mergeList(o, a, b) {
+  const O = new Map(o.map((x) => [x.id, x])), B = new Map(b.map((x) => [x.id, x])), A = new Map(a.map((x) => [x.id, x]));
+  const out = [];
+  a.forEach((x) => {
+    if (B.has(x.id)) out.push(merge3(O.get(x.id), x, B.get(x.id)));
+    else if (!O.has(x.id) || !jeq(O.get(x.id), x)) out.push(x); // нове тут або змінене тут (а в хмарі видалене)
+  });
+  b.forEach((x, i) => {
+    if (A.has(x.id)) return;
+    if (O.has(x.id) && jeq(O.get(x.id), x)) return; // видалене тут
+    let at = 0; for (let j = i - 1; j >= 0; j--) { const k = out.findIndex((y) => y.id === b[j].id); if (k >= 0) { at = k + 1; break; } }
+    out.splice(at, 0, x);
+  });
+  return out;
+}
+function tgApply(x) {
+  D.spheres = x.spheres || []; D.stickers = x.stickers || []; D.trash = x.trash || []; D.links = x.links || [];
+  const wxChanged = x.wx && (x.wx.city !== (D.settings.city || '') || !jeq(x.wx.place || null, D.settings.place || null));
+  if (x.wx) { D.settings.city = x.wx.city || ''; D.settings.place = x.wx.place || null; }
+  if (!D.spheres.find((s) => s.id === D.current)) D.current = D.spheres[0]?.id || null;
+  D.savedAt = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(D));
+  clearTimeout(saveTimer); saveTimer = setTimeout(writeFile, 400);
+  render(); if (wxChanged) loadWeather();
+}
+function tgSoon(ms) { if (!tgCfg()) return; clearTimeout(tgTimer); tgTimer = setTimeout(tgSync, ms || 2500); }
+async function tgSync() {
+  const c = tgCfg(); if (!c || tgBusy) return;
+  const ae = document.activeElement;
+  if (tgPtr || (ae && (ae.isContentEditable || (/^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.value)))) { tgSoon(4000); return; } // не заважаємо, поки щось пишете чи тягнете
+  tgBusy = true;
+  try {
+    const H = { Authorization: 'Bearer ' + c.key };
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch(c.url + '/api/data', { headers: H, cache: 'no-store' });
+      if (r.status === 401) { tgState('Код не підходить. Візьміть новий у боті: «🔗 Підключити Хаб».', true); return; }
+      if (!r.ok) throw new Error('бот відповів ' + r.status);
+      const remote = await r.json(), base = JSON.parse(localStorage.getItem(TG_BASE) || 'null');
+      const local = tgShared();
+      const merged = base && base.rev === remote.rev ? local : merge3(base ? base.data : null, local, remote.data);
+      if (!jeq(merged, local)) tgApply(merged);
+      if (jeq(merged, remote.data)) { localStorage.setItem(TG_BASE, JSON.stringify({ rev: remote.rev, data: merged })); break; }
+      const p = await fetch(c.url + '/api/data', { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ base: remote.rev, data: merged }) });
+      if (p.status === 409) continue;
+      if (!p.ok) throw new Error('бот відповів ' + p.status);
+      localStorage.setItem(TG_BASE, JSON.stringify({ rev: (await p.json()).rev, data: merged })); break;
+    }
+    tgState('✓ Синхронізовано з ботом о ' + new Date().toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' }));
+  } catch (e) { tgState('Немає звʼязку з ботом: ' + (e.message || e) + '. Спробую ще.', true); }
+  finally { tgBusy = false; }
+}
+document.addEventListener('pointerdown', () => { tgPtr = 1; }, true);
+document.addEventListener('pointerup', () => { tgPtr = 0; }, true);
+window.addEventListener('focus', () => tgSoon(300));
+setInterval(() => tgSync(), 20e3);
+setTimeout(() => tgSync(), 1500);
 setInterval(() => { loadWeather(); loadIcs(true); renderWeek(); }, 15 * 60e3);
 if (APP) setInterval(checkUpdate, 3 * 3600e3);
 })();
