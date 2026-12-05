@@ -929,6 +929,10 @@ function eventsOn(d) {
   const feed = (icsEvents || []).map((e) => { const st = occursOn(e, d); if (!st) return null;
     const all = e.start.allDay; const en = e.end && !all ? new Date(+st + (+e.end.d - +e.start.d)) : null;
     return { all, st, en, ci: e.ci, title: e.title || '(без назви)' }; }).filter(Boolean);
+  // одна й та сама подія може прийти з двох джерел (адреса iCal + Google напряму, або запрошення в двох календарях) — показуємо один раз
+  const seen = new Set();
+  const uniq = feed.filter((f) => { const k = f.title.trim().toLowerCase() + '|' + +f.st + '|' + (f.en ? +f.en : '') + '|' + f.all; if (seen.has(k)) return false; seen.add(k); return true; });
+  feed.length = 0; feed.push(...uniq);
   const pend = (D.pending || []).filter((p) => sameDay(new Date(p.st), d))
     .filter((p) => !feed.some((f) => f.title === p.title && Math.abs(+f.st - p.st) < 6e4 * (p.all ? 1440 : 1)))
     .map((p) => ({ all: p.all, st: new Date(p.st), en: p.en ? new Date(p.en) : null, title: p.title, pending: true }));
