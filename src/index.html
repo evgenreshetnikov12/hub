@@ -163,6 +163,11 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.dghost{position:fixed!important;z-index:1000;pointer-events:none;transform:rotate(2deg);box-shadow:0 12px 30px rgba(0,0,0,.22)!important;opacity:.95;margin:0}
+.drag{display:none!important}
+.dph{border:2px dashed #9DB2EA;border-radius:10px;background:rgba(47,91,211,.06);flex:none}
+.dragging-any,.dragging-any *{cursor:grabbing!important;user-select:none!important}
+.kcard,.tlist .task,#spheres .sph{cursor:grab;touch-action:none}
 .th{display:flex;align-items:center;gap:10px}.th h3{flex:1}
 .seg{display:inline-flex;background:#E6E3DC;border-radius:9px;padding:2px}.seg button{font-size:12px;font-weight:600;padding:3px 10px;border-radius:7px;color:#6B675F}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .tlist{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto}
@@ -632,17 +637,73 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-tv
 const tStatus = (t) => t.status || (t.done ? 'done' : 'todo');
 const setStatus = (t, st) => { t.status = st; t.done = st === 'done'; };
 // перетягування карток між колонками
-document.addEventListener('dragstart', (e) => { const c = e.target.closest && e.target.closest('.kcard'); if (!c) return; e.dataTransfer.setData('text/hub-task', c.dataset.id); e.dataTransfer.effectAllowed = 'move'; c.classList.add('drag'); });
-document.addEventListener('dragend', (e) => { document.querySelectorAll('.kcard.drag,.kcol.over').forEach((x) => x.classList.remove('drag', 'over')); });
-document.addEventListener('dragover', (e) => { const col = e.target.closest && e.target.closest('.kcol'); if (!col || !e.dataTransfer.types.includes('text/hub-task')) return; e.preventDefault(); document.querySelectorAll('.kcol.over').forEach((x) => x !== col && x.classList.remove('over')); col.classList.add('over'); });
-document.addEventListener('drop', (e) => {
-  const col = e.target.closest && e.target.closest('.kcol'); const id = e.dataTransfer.getData('text/hub-task'); if (!col || !id) return; e.preventDefault();
-  const s = cur(), t = s.tasks.find((x) => x.id === id); if (!t) return;
-  setStatus(t, col.dataset.col);
-  const after = e.target.closest('.kcard'); s.tasks.splice(s.tasks.indexOf(t), 1);
-  if (after && after.dataset.id !== id) s.tasks.splice(s.tasks.findIndex((x) => x.id === after.dataset.id), 0, t); else s.tasks.push(t);
+/* ---------- перетягування мишкою: картки канбану, рядки списку задач, сфери ---------- */
+let pd = null, skipClick = false;
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const el = e.target.closest && e.target.closest('.kcard, .tlist .task, #spheres .sph'); if (!el) return;
+  if (e.target.closest('button:not(.sph), input, .stitle-in')) return;
+  pd = { el, sx: e.clientX, sy: e.clientY, on: false, kind: el.classList.contains('sph') ? 'sph' : 'task', id: el.dataset.id || el.dataset.sph };
+});
+function pdTarget(x, y) {
+  pd.ghost.style.display = 'none'; const under = document.elementFromPoint(x, y); pd.ghost.style.display = '';
+  if (!under) return null;
+  if (pd.kind === 'sph') {
+    const box = $('#spheres'); if (!under.closest('nav')) return null;
+    const items = [...box.querySelectorAll('.sph')].filter((i) => i !== pd.el);
+    const before = items.find((i) => { const r = i.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    return { box, before, col: null };
+  }
+  const box = under.closest('.kcol') || under.closest('.tlist'); if (!box) return null;
+  const items = [...box.querySelectorAll('.kcard, .task')].filter((i) => i !== pd.el);
+  const before = items.find((i) => { const r = i.getBoundingClientRect(); return y < r.top + r.height / 2; });
+  return { box, before, col: box.dataset.col || null };
+}
+document.addEventListener('pointermove', (e) => {
+  if (!pd) return;
+  if (!pd.on) {
+    if (Math.hypot(e.clientX - pd.sx, e.clientY - pd.sy) < 6) return;
+    pd.on = true; window.getSelection()?.removeAllRanges(); document.activeElement?.blur?.();
+    const r = pd.el.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1;
+    pd.dx = pd.sx - r.left; pd.dy = pd.sy - r.top;
+    const g = pd.el.cloneNode(true); g.classList.add('dghost'); g.style.width = (r.width / z) + 'px';
+    document.body.appendChild(g); pd.ghost = g; pd.z = z;
+    pd.ph = document.createElement('div'); pd.ph.className = 'dph'; pd.ph.style.height = (r.height / z) + 'px';
+    pd.el.classList.add('drag'); document.body.classList.add('dragging-any');
+  }
+  e.preventDefault();
+  pd.ghost.style.left = ((e.clientX - pd.dx) / pd.z) + 'px'; pd.ghost.style.top = ((e.clientY - pd.dy) / pd.z) + 'px';
+  const t = pdTarget(e.clientX, e.clientY); pd.t = t;
+  document.querySelectorAll('.kcol.over').forEach((x) => x.classList.remove('over'));
+  if (!t) { pd.ph.remove(); return; }
+  if (t.col) t.box.classList.add('over');
+  if (t.before) t.box.insertBefore(pd.ph, t.before);
+  else if (t.box.classList.contains('kcol')) { const f = t.box.querySelector('form, [data-act="clearDone"]'); t.box.insertBefore(pd.ph, f || null); }
+  else if (t.box.id === 'spheres') t.box.appendChild(pd.ph);
+  else { const dn = t.box.querySelector('.tdone'); t.box.insertBefore(pd.ph, dn && tStatus(cur().tasks.find((x) => x.id === pd.id)) !== 'done' ? dn : null); }
+});
+document.addEventListener('pointerup', () => {
+  if (!pd) return; const d = pd; pd = null;
+  if (!d.on) return;
+  skipClick = true; setTimeout(() => { skipClick = false; }, 0);
+  d.ghost.remove(); d.el.classList.remove('drag'); document.body.classList.remove('dragging-any');
+  document.querySelectorAll('.kcol.over').forEach((x) => x.classList.remove('over'));
+  const t = d.t, inPh = d.ph.isConnected; d.ph.remove(); if (!t || !inPh) return;
+  const beforeId = t.before ? (t.before.dataset.id || t.before.dataset.sph) : null;
+  if (d.kind === 'sph') {
+    const it = D.spheres.find((x) => x.id === d.id); D.spheres.splice(D.spheres.indexOf(it), 1);
+    const bi = beforeId ? D.spheres.findIndex((x) => x.id === beforeId) : -1; D.spheres.splice(bi < 0 ? D.spheres.length : bi, 0, it);
+    save(); renderSpheres(); return;
+  }
+  const s = cur(), it = s.tasks.find((x) => x.id === d.id); if (!it) return;
+  if (t.col) setStatus(it, t.col);
+  s.tasks.splice(s.tasks.indexOf(it), 1);
+  let bi = beforeId ? s.tasks.findIndex((x) => x.id === beforeId) : -1;
+  if (bi < 0 && t.col) { let last = -1; s.tasks.forEach((x, i) => { if (tStatus(x) === t.col) last = i; }); bi = last + 1 || s.tasks.length; }
+  s.tasks.splice(bi < 0 ? s.tasks.length : bi, 0, it);
   save(); renderSpheres(); renderMain();
 });
+document.addEventListener('click', (e) => { if (skipClick) { e.stopPropagation(); e.preventDefault(); } }, true);
 const cur = () => D.spheres.find((s) => s.id === D.current);
 
 function renderSpheres() {
@@ -675,7 +736,7 @@ function renderMain() {
         ${tv === 'list' ? taskList(s) : `<div class="kan">${COLS.map(([st, title, col]) => { const list = s.tasks.filter((t) => tStatus(t) === st); return `
           <div class="kcol" data-col="${st}">
             <div class="kh"><span style="width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:${col}"></span><b>${title}</b><span class="kc">${list.length}</span></div>
-            ${list.map((t) => `<div class="kcard ${st === 'done' ? 'done' : ''}" draggable="true" data-id="${t.id}" style="box-shadow:inset 3px 0 0 ${col}">
+            ${list.map((t) => `<div class="kcard ${st === 'done' ? 'done' : ''}" data-id="${t.id}" style="box-shadow:inset 3px 0 0 ${col}">
               <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>
               <div class="kact">
                 ${st !== 'todo' ? '<button class="x" data-act="kPrev" aria-label="Назад" title="Назад"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' : ''}
