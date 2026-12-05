@@ -82,8 +82,15 @@ aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px
 .cal{width:100%;height:330px;border:0;border-radius:12px;background:var(--soft)}
 .hint{font-size:12.5px;color:var(--mute);line-height:1.4}
 .ghost{color:var(--blue);font-size:13px;font-weight:600;padding:4px 2px}
-.stks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
-.stk{position:relative;min-height:130px;padding:14px;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.stks{position:relative;min-height:360px;border-radius:14px;background-image:radial-gradient(rgba(0,0,0,.09) 1px,transparent 1px);background-size:22px 22px;overflow:hidden}
+.stk{position:absolute;width:200px}
+.grip{display:flex;align-items:center;gap:2px;margin:-10px -8px 0;height:26px;cursor:grab;touch-action:none;border-radius:6px 6px 0 0}
+.grip .dots{flex:1;height:8px;margin-left:6px;background-image:radial-gradient(rgba(0,0,0,.28) 1.2px,transparent 1.3px);background-size:6px 6px;opacity:.7}
+.grip .lb{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#4A4741;opacity:0}
+.stk:hover .lb{opacity:.85}.grip .lb:hover{background:rgba(0,0,0,.08)}
+.stk.dragging{box-shadow:0 14px 30px rgba(0,0,0,.22);cursor:grabbing;transition:none}
+.stk.dragging .grip{cursor:grabbing}
+.stk{min-height:130px;padding:14px;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .stk .tx{white-space:pre-wrap;line-height:1.4;outline:none;min-height:40px}
 .stk .tx mark{background:#FFE14D;color:inherit;border-radius:2px;padding:0 1px}
 .stk .tx s{opacity:.7}
@@ -419,13 +426,57 @@ function renderMain() {
       </section>
     </div>`;
 }
+/* ---------- дошка стікерів: вільне розміщення і шари ---------- */
+const SW = 200, SH = 150, GAP = 18;
+const boardW = () => Math.max(SW + 2 * GAP, $('#stickers').clientWidth || 800);
+const overlaps = (x, y, k0) => D.stickers.some((k) => k !== k0 && k.x != null && Math.abs(k.x - x) < SW && Math.abs(k.y - y) < SH);
+function freeSpot(k0) {
+  const cols = Math.max(1, Math.floor((boardW() - GAP) / (SW + GAP)));
+  for (let i = 0; i < 400; i++) { const x = GAP + (i % cols) * (SW + GAP), y = GAP + Math.floor(i / cols) * (SH + GAP); if (!overlaps(x, y, k0)) return [x, y]; }
+  return [GAP, GAP];
+}
+const topZ = () => D.stickers.reduce((m, k) => Math.max(m, k.z || 0), 0);
+const tilt = (id) => (([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5) - 2) * 0.7;
 function renderStickers() {
-  $('#stickers').innerHTML = D.stickers.map((k, i) => `
-    <div class="stk" data-id="${k.id}" style="background:${STK[k.c % STK.length]};transform:rotate(${((i % 3) - 1) * 1.1}deg)">
+  const box = $('#stickers');
+  D.stickers.forEach((k) => { if (k.x == null) { [k.x, k.y] = freeSpot(k); k.z = k.z || topZ() + 1; } });
+  const W = boardW();
+  const H = Math.max(360, ...D.stickers.map((k) => k.y + SH + 60));
+  box.style.height = H + 'px';
+  const lay = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="${d ? 8 : 4}" y="${d ? 8 : 4}" width="12" height="12" rx="2" ${d ? '' : 'fill="currentColor" fill-opacity=".25"'}/><path d="${d ? 'M4 14V6a2 2 0 0 1 2-2h8' : 'M20 10v8a2 2 0 0 1-2 2h-8'}"/></svg>`;
+  box.innerHTML = D.stickers.map((k) => `
+    <div class="stk" data-id="${k.id}" style="left:${Math.min(k.x, W - SW - 4)}px;top:${k.y}px;z-index:${k.z || 1};background:${STK[k.c % STK.length]};transform:rotate(${tilt(k.id)}deg)">
+      <div class="grip" title="Тягни, щоб перемістити">
+        <span class="dots" aria-hidden="true"></span>
+        <button class="lb" data-act="zUp" aria-label="На передній план" title="На передній план">${lay(0)}</button>
+        <button class="lb" data-act="zDown" aria-label="На задній план" title="На задній план">${lay(1)}</button>
+      </div>
       <div class="tx" contenteditable="true" data-edit="stk">${stkHtml(k)}</div>
       <div class="ft"><span class="sw">${STK.map((c, ci) => `<button data-act="col" data-c="${ci}" aria-label="Колір ${ci + 1}" style="background:${c}"></button>`).join('')}</span>${xBtn('delStk', 'Зняти стікер')}</div>
-    </div>`).join('') || '<p class="hint">Тут будуть твої стікери.</p>';
+    </div>`).join('') || '<p class="hint" style="padding:16px">Тут будуть твої стікери. Їх можна тягати за верхню смужку.</p>';
 }
+// перетягування за верхню смужку
+let drag = null;
+document.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.grip'); if (!g || e.target.closest('button')) return;
+  const el = g.closest('.stk'), k = D.stickers.find((x) => x.id === el.dataset.id); if (!k) return;
+  e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch (_) {}
+  drag = { el, k, sx: e.clientX, sy: e.clientY, x0: el.offsetLeft, y0: el.offsetTop, moved: false };
+  el.classList.add('dragging');
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const W = boardW(), box = $('#stickers');
+  const x = Math.max(0, Math.min(W - SW, drag.x0 + e.clientX - drag.sx));
+  const y = Math.max(0, drag.y0 + e.clientY - drag.sy);
+  drag.el.style.left = x + 'px'; drag.el.style.top = y + 'px'; drag.moved = true; drag.x = x; drag.y = y;
+  if (y + SH + 60 > box.offsetHeight) box.style.height = (y + SH + 60) + 'px';
+});
+let rsT; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(renderStickers, 150); });
+document.addEventListener('pointerup', () => {
+  if (!drag) return; const d = drag; drag = null; d.el.classList.remove('dragging');
+  if (d.moved) { d.k.x = Math.round(d.x); d.k.y = Math.round(d.y); save(); renderStickers(); }
+});
 function renderLinks() {
   $('#ulinks').innerHTML = D.links.map((l) => {
     const h = [...l.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
@@ -653,6 +704,8 @@ document.addEventListener('click', (e) => {
   if (act === 'delLink') s.links = s.links.filter((x) => x.id !== id);
   if (act === 'mvLink') { const l = s.links.find((x) => x.id === id); l.kind = (l.kind || 'work') === 'work' ? 'idea' : 'work'; }
   if (act === 'delStk') D.stickers = D.stickers.filter((x) => x.id !== id);
+  if (act === 'zUp') D.stickers.find((x) => x.id === id).z = topZ() + 1;
+  if (act === 'zDown') { const lo = D.stickers.reduce((m, k) => Math.min(m, k.z || 1), Infinity); D.stickers.forEach((k) => { k.z = (k.z || 1) + 1; }); D.stickers.find((x) => x.id === id).z = Math.max(1, lo); }
   if (act === 'col') D.stickers.find((x) => x.id === id).c = +a.dataset.c;
   if (act === 'delUl') D.links = D.links.filter((x) => x.id !== id);
   save(); render();
@@ -712,7 +765,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyH') { e.preventDefault(); fmt('mark'); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.closest('[data-edit="task"]')) { e.preventDefault(); e.target.blur(); } });
-$('#stkForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#stkIn').value.trim(); if (!v) return; D.stickers.unshift({ id: uid(), text: v, c: D.stickers.length % 4 }); $('#stkIn').value = ''; save(); renderStickers(); });
+$('#stkForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#stkIn').value.trim(); if (!v) return; const nk = { id: uid(), text: v, c: D.stickers.length % 4 }; [nk.x, nk.y] = freeSpot(nk); nk.z = topZ() + 1; D.stickers.unshift(nk); $('#stkIn').value = ''; save(); renderStickers(); });
 $('#ulForm').addEventListener('submit', (e) => { e.preventDefault(); const n = $('#ulName').value.trim(), u = $('#ulUrl').value.trim(); if (!n || !u) return; D.links.push({ id: uid(), name: n, url: u }); $('#ulName').value = $('#ulUrl').value = ''; save(); renderLinks(); });
 
 let editingSphere = null;
