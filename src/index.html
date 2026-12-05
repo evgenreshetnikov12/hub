@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мій хаб</title>
+<style>
+:root{--bg:#EFEDE8;--card:#fff;--soft:#F7F6F2;--ink:#1E1E1C;--mute:#5E5B55;--blue:#2F5BD3;--sh:0 1px 2px rgba(0,0,0,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Inter,system-ui,sans-serif;font-size:15px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3{margin:0}
+.wrap{min-height:100vh;padding:20px;display:flex;flex-direction:column;gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:26px;font-weight:800;letter-spacing:-.4px}
+.date{color:var(--mute);margin-left:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;background:var(--card);box-shadow:var(--sh)}
+.save{font-size:13px;color:var(--mute)}
+.save.warn{color:#B3261E;font-weight:600}
+nav{flex:1 1 240px;max-width:280px;display:flex;flex-direction:column;gap:9px}
+.lbl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.8px;padding:0 4px}
+.sph{display:flex;align-items:center;gap:12px;min-height:60px;width:100%;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:var(--sh);text-align:left;border:2px solid transparent}
+.sph .dot{width:12px;height:12px;border-radius:4px;flex:none}
+.sph .nm{font-weight:700;font-size:15px}.sph .sb{font-size:12.5px;color:var(--mute)}
+.sph .ct{margin-left:auto;font-size:12px;font-weight:700;background:var(--soft);border-radius:99px;padding:3px 9px}
+.dashed{min-height:44px;border:1.5px dashed #B9B5AC;border-radius:14px;color:var(--mute)}
+main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:20px;padding:22px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:16px}
+.mh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mh h2{font-size:22px;font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.box{background:var(--soft);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.box h3{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
+.task{display:flex;align-items:center;gap:10px;min-height:42px;background:#fff;border-radius:10px;padding:6px 8px 6px 12px}
+.chk{width:20px;height:20px;flex:none;border-radius:6px;border:2px solid;display:flex;align-items:center;justify-content:center;padding:0}
+.task .tx{flex:1;outline:none}
+.task.done .tx{text-decoration:line-through;color:#8A867E}
+.x{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#8A867E;flex:none;opacity:.0}
+.task:hover .x,.note:hover .x,.lnk:hover .x,.stk:hover .x,.ulink:hover .x{opacity:1}
+.x:hover{background:rgba(0,0,0,.07)}
+.add{display:flex;gap:6px}
+.add input{flex:1;min-width:0;height:40px;border:0;border-radius:10px;padding:0 12px;background:#fff;outline:none}
+.add input:focus{box-shadow:0 0 0 2px var(--blue)}
+.add button{height:40px;padding:0 14px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600}
+.note{position:relative;background:#fff;border-radius:10px;padding:10px 34px 10px 12px;line-height:1.45;white-space:pre-wrap;outline:none}
+.note .x{position:absolute;top:4px;right:4px}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.lnk{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:0 4px 0 12px;background:#fff;border-radius:99px}
+aside{flex:1 1 300px;max-width:350px;display:flex;flex-direction:column;gap:14px}
+.wx{background:var(--blue);color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.wx .t{font-size:42px;font-weight:800;line-height:1}
+.wx .fc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wx .fc div{background:rgba(255,255,255,.16);border-radius:10px;padding:7px 2px;display:flex;flex-direction:column;align-items:center;font-size:12.5px}
+.wx .fc b{font-size:14px}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:16px;font-weight:800}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;border-radius:10px;background:var(--soft);padding:5px 0}
+.wk button.today{background:#E6ECFB}
+.wk button.on{background:var(--ink);color:#fff}
+.wk small{font-size:11px}.wk b{font-size:16px}
+.cal{width:100%;height:330px;border:0;border-radius:12px;background:var(--soft)}
+.hint{font-size:12.5px;color:var(--mute);line-height:1.4}
+.ghost{color:var(--blue);font-size:13px;font-weight:600;padding:4px 2px}
+.stks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.stk{position:relative;min-height:130px;padding:14px;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.stk .tx{white-space:pre-wrap;line-height:1.4;outline:none;min-height:40px}
+.stk .ft{display:flex;align-items:center;justify-content:space-between}
+.stk .sw{display:flex;gap:4px}
+.stk .sw button{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(0,0,0,.2)}
+.ulink{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 4px 0 10px;border-radius:10px;background:var(--soft)}
+.ulink a{flex:1;color:var(--ink);font-weight:500}
+.ic{width:26px;height:26px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+dialog{border:0;border-radius:18px;padding:22px;max-width:440px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.3)}
+dialog h2{font-size:18px;margin-bottom:12px}
+dialog label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;padding:0 12px}
+.dbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.dbtn button{height:40px;padding:0 16px;border-radius:10px;background:var(--soft);font-weight:600}
+.dbtn .pri{background:var(--ink);color:#fff}
+.banner{background:#FFF4CC;border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.banner button{height:38px;padding:0 14px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 style="display:inline">Мій хаб</h1><span class="date" id="today"></span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="save" id="saveState"></span>
+      <button class="pill" id="openSettings" aria-label="Налаштування">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        Налаштування
+      </button>
+    </div>
+  </header>
+
+  <div class="banner" id="folderBanner" hidden>
+    <span id="folderText">Обери папку, де хаб зберігатиме свої дані (наприклад, цю ж папку «Хаб»).</span>
+    <button id="pickFolder">Обрати папку</button>
+  </div>
+
+  <div class="row">
+    <nav aria-label="Сфери">
+      <div class="lbl">Сфери життя</div>
+      <div id="spheres" style="display:flex;flex-direction:column;gap:9px"></div>
+      <button class="dashed" id="addSphere">+ Додати сферу</button>
+    </nav>
+
+    <main id="main"></main>
+
+    <aside>
+      <section class="wx" id="weather" aria-live="polite"></section>
+      <section class="card">
+        <div class="ch"><h2>Тиждень</h2><span class="hint" id="weekRange"></span></div>
+        <div class="wk" id="week"></div>
+      </section>
+      <section class="card">
+        <div class="ch"><h2 id="dayTitle">Сьогодні</h2><a class="ghost" href="https://calendar.google.com" target="_blank" rel="noopener">Відкрити Google Календар</a></div>
+        <div id="calBox"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="row">
+    <section style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div class="ch" style="flex-wrap:wrap">
+        <h2 style="font-size:18px;font-weight:800">Швидкі думки</h2>
+        <form class="add" id="stkForm" style="flex:1 1 280px;max-width:460px">
+          <label for="stkIn" style="position:absolute;left:-9999px">Нова думка</label>
+          <input id="stkIn" placeholder="Записати думку і натиснути Enter…" autocomplete="off" style="box-shadow:var(--sh)">
+          <button>Наліпити</button>
+        </form>
+      </div>
+      <div class="stks" id="stickers"></div>
+    </section>
+    <section class="card" style="flex:1 1 300px;max-width:350px">
+      <h2>Корисні посилання</h2>
+      <div id="ulinks" style="display:flex;flex-direction:column;gap:6px"></div>
+      <form class="add" id="ulForm">
+        <input id="ulName" placeholder="Назва" style="background:var(--soft)" aria-label="Назва посилання">
+        <input id="ulUrl" placeholder="https://…" style="background:var(--soft)" aria-label="Адреса посилання">
+        <button aria-label="Додати посилання">+</button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<dialog id="settings">
+  <form method="dialog" id="setForm">
+    <h2>Налаштування</h2>
+    <label for="sCity">Місто для погоди</label>
+    <input id="sCity" placeholder="Наприклад: Київ">
+    <label for="sCal">Google Календар: секретна адреса у форматі iCal</label>
+    <input id="sCal" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
+    <p class="hint">Де її взяти: Google Календар → Налаштування (шестерня) → зліва вибери свій календар → «Інтеграція календаря» → «Секретна адреса у форматі iCal» → скопіювати. Нікому її не показуй.</p>
+    <div id="sAutoRow" hidden><label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sAuto" style="width:20px;height:20px"> Запускати хаб разом з Windows</label></div>
+    <label>Де лежать дані</label>
+    <div style="display:flex;gap:8px;align-items:center"><span class="hint" id="sFolder" style="flex:1;word-break:break-all">не обрано</span><button type="button" class="ghost" id="sPick">Змінити</button></div>
+    <label>Резервна копія</label>
+    <div style="display:flex;gap:12px"><button type="button" class="ghost" id="sExport">Завантажити копію</button><button type="button" class="ghost" id="sImport">Відновити з файлу</button></div>
+    <input type="file" id="sFile" accept=".json" hidden>
+    <div class="dbtn"><button value="cancel">Скасувати</button><button value="ok" class="pri">Зберегти</button></div>
+  </form>
+</dialog>
+
+<dialog id="sphDlg">
+  <form method="dialog">
+    <h2 id="sphDlgT">Нова сфера</h2>
+    <label for="dName">Назва</label><input id="dName" required>
+    <label for="dSub">Підпис</label><input id="dSub">
+    <label for="dCol">Колір</label><input id="dCol" type="color" value="#2F5BD3" style="height:44px;padding:4px">
+    <div class="dbtn"><button value="del" id="dDel" style="color:#B3261E;margin-right:auto">Видалити сферу</button><button value="cancel">Скасувати</button><button value="ok" class="pri">Зберегти</button></div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+const KEY = 'hub-data-v1', FILE = 'hub-data.json';
+const STK = ['#FFE58A','#FFC9D6','#BDEBCF','#C7DBFF'];
+const uid = () => Math.random().toString(36).slice(2, 9);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = (u) => { u = String(u || '').trim(); if (!u) return '#'; if (!/^[a-z]+:/i.test(u)) u = 'https://' + u; return /^(https?|obsidian|mailto|tg):/i.test(u) ? u : '#'; };
+
+const mk = (name, sub, color) => ({ id: uid(), name, sub, color, tasks: [], notes: [], links: [] });
+const DEFAULT = {
+  v: 1, current: null,
+  settings: { city: '', cal: '' },
+  spheres: [
+    mk('Служіння', 'Зустрічі, підготовка, люди', '#8B5CF6'),
+    mk('Навчання', 'Пари, домашні, іспити', '#0E9F6E'),
+    mk('Сторонні проєкти', 'Фриланс і свої ідеї', '#E8590C'),
+    mk('Робота MAINCAST', 'Монтаж, ефіри', '#2F5BD3'),
+    mk('Робота Ілля', 'Проєкти з Іллею', '#C2255C'),
+    mk('Курси', 'Що проходжу зараз', '#B7791F')
+  ],
+  stickers: [{ id: uid(), text: 'Це стікер. Клацни по тексту, щоб змінити, або хрестиком зніми.', c: 0 }],
+  links: [
+    { id: uid(), name: 'Google Календар', url: 'https://calendar.google.com' },
+    { id: uid(), name: 'Google Диск', url: 'https://drive.google.com' },
+    { id: uid(), name: 'YouTube Studio', url: 'https://studio.youtube.com' }
+  ]
+};
+
+let D;
+try { D = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { D = null; }
+if (!D) D = structuredClone(DEFAULT);
+if (!D.current || !D.spheres.find((s) => s.id === D.current)) D.current = D.spheres[0]?.id || null;
+let day = new Date(); day.setHours(0,0,0,0);
+
+/* ---------- збереження: у програмі файл через Rust, у браузері localStorage + папка ---------- */
+const APP = window.__TAURI__ && window.__TAURI__.core;
+const inv = (cmd, args) => APP.invoke(cmd, args);
+let dirHandle = null, saveTimer = null;
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const r = indexedDB.open('hub', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => { const tx = r.result.transaction('kv', mode); const q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+  r.onerror = () => rej(r.error);
+});
+const setState = (t, warn) => { const el = $('#saveState'); el.textContent = t; el.classList.toggle('warn', !!warn); };
+function save() {
+  D.savedAt = new Date().toISOString();
+  localStorage.setItem(KEY, JSON.stringify(D));
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeFile, 400);
+}
+async function writeFile() {
+  if (APP) {
+    try { await inv('save_data', { data: JSON.stringify(D, null, 2) }); setState('Збережено'); }
+    catch (e) { setState('Не вдалося зберегти: ' + e, true); }
+    return;
+  }
+  if (!dirHandle) { setState('Збережено в браузері'); return; }
+  try {
+    const fh = await dirHandle.getFileHandle(FILE, { create: true });
+    const w = await fh.createWritable(); await w.write(JSON.stringify(D, null, 2)); await w.close();
+    setState('Збережено в папці «' + dirHandle.name + '»');
+  } catch (e) { setState('Не вдалося записати у папку', true); $('#folderBanner').hidden = false; $('#folderText').textContent = 'Хаб втратив доступ до папки з даними. Натисни, щоб дозволити знову.'; }
+}
+async function loadFromDir() {
+  try {
+    const fh = await dirHandle.getFileHandle(FILE);
+    const f = await fh.getFile(); const fd = JSON.parse(await f.text());
+    if (fd && fd.spheres && (!D.savedAt || (fd.savedAt || '') >= D.savedAt)) { D = fd; localStorage.setItem(KEY, JSON.stringify(D)); render(); }
+  } catch (e) { /* файлу ще нема — створимо */ }
+  writeFile();
+}
+async function useDir(h) {
+  dirHandle = h; $('#folderBanner').hidden = true; $('#sFolder').textContent = h.name;
+  try { await idb('readwrite', (s) => s.put(h, 'dir')); } catch (e) {}
+  await loadFromDir();
+}
+async function pickDir() {
+  if (!window.showDirectoryPicker) { alertBox('Цей браузер не вміє писати в папку. Відкрий хаб у Microsoft Edge або Chrome.'); return; }
+  try { const h = await window.showDirectoryPicker({ id: 'hub', mode: 'readwrite' }); await useDir(h); } catch (e) {}
+}
+async function initDir() {
+  if (APP) {
+    $('#sPick').hidden = true;
+    try { $('#sFolder').textContent = await inv('data_folder'); } catch (e) {}
+    try {
+      const txt = await inv('load_data');
+      if (txt) { const fd = JSON.parse(txt); if (fd && fd.spheres) { D = fd; localStorage.setItem(KEY, JSON.stringify(D)); render(); loadWeather(); } }
+      else writeFile();
+      setState('Збережено');
+    } catch (e) { setState('Не вдалося прочитати дані: ' + e, true); }
+    $('#sAutoRow').hidden = false;
+    try { $('#sAuto').checked = await inv('plugin:autostart|is_enabled'); } catch (e) {}
+    return;
+  }
+  if (!window.showDirectoryPicker) { setState('Збережено в браузері'); return; }
+  let h = null; try { h = await idb('readonly', (s) => s.get('dir')); } catch (e) {}
+  if (!h) { $('#folderBanner').hidden = false; setState('Поки зберігається лише в браузері', true); return; }
+  $('#sFolder').textContent = h.name;
+  const p = await h.queryPermission({ mode: 'readwrite' });
+  if (p === 'granted') return useDir(h);
+  $('#folderBanner').hidden = false;
+  $('#folderText').textContent = 'Дозволь хабу доступ до папки «' + h.name + '» (один клік).';
+  $('#pickFolder').textContent = 'Дозволити';
+  $('#pickFolder').onclick = async () => { if ((await h.requestPermission({ mode: 'readwrite' })) === 'granted') useDir(h); };
+}
+function alertBox(t) { setState(t, true); }
+
+/* ---------- малювання ---------- */
+const xBtn = (act, label) => `<button class="x" data-act="${act}" aria-label="${label}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+const cur = () => D.spheres.find((s) => s.id === D.current);
+
+function renderSpheres() {
+  $('#spheres').innerHTML = D.spheres.map((s) => `
+    <button class="sph" data-sph="${s.id}" style="border-color:${s.id === D.current ? esc(s.color) : 'transparent'}">
+      <span class="dot" style="background:${esc(s.color)}"></span>
+      <span style="display:flex;flex-direction:column;min-width:0"><span class="nm">${esc(s.name)}</span><span class="sb">${esc(s.sub)}</span></span>
+      <span class="ct">${s.tasks.filter((t) => !t.done).length}</span>
+    </button>`).join('');
+}
+function renderMain() {
+  const s = cur(); const m = $('#main');
+  if (!s) { m.innerHTML = '<p class="hint">Додай першу сферу зліва.</p>'; return; }
+  m.innerHTML = `
+    <div class="mh"><span style="width:18px;height:18px;border-radius:6px;background:${esc(s.color)}"></span>
+      <h2>${esc(s.name)}</h2><span class="hint">${esc(s.sub)}</span>
+      <button class="ghost" id="editSphere" style="margin-left:auto">Змінити сферу</button></div>
+    <div class="grid2">
+      <section class="box"><h3>Зробити</h3>
+        ${s.tasks.map((t) => `<div class="task ${t.done ? 'done' : ''}" data-id="${t.id}">
+          <button class="chk" data-act="tg" aria-label="Виконано" style="border-color:${esc(s.color)};background:${t.done ? esc(s.color) : '#fff'}">${t.done ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : ''}</button>
+          <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>${xBtn('delTask', 'Видалити задачу')}</div>`).join('')}
+        <form class="add" data-form="task"><input placeholder="Нова задача…" aria-label="Нова задача"><button>+</button></form>
+        ${s.tasks.some((t) => t.done) ? '<button class="ghost" data-act="clearDone" style="align-self:flex-start">Прибрати виконані</button>' : ''}
+      </section>
+      <section class="box"><h3>Нотатки</h3>
+        ${s.notes.map((n) => `<div class="note" data-id="${n.id}"><div contenteditable="plaintext-only" data-edit="note" style="outline:none">${esc(n.text)}</div>${xBtn('delNote', 'Видалити нотатку')}</div>`).join('')}
+        <form class="add" data-form="note"><input placeholder="Нова нотатка…" aria-label="Нова нотатка"><button>+</button></form>
+        <h3 style="margin-top:6px">Посилання сфери</h3>
+        <div class="links">${s.links.map((l) => `<span class="lnk" data-id="${l.id}"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>${xBtn('delLink', 'Видалити посилання')}</span>`).join('')}</div>
+        <form class="add" data-form="link"><input placeholder="Назва" aria-label="Назва посилання"><input placeholder="https://…" aria-label="Адреса"><button>+</button></form>
+      </section>
+    </div>`;
+}
+function renderStickers() {
+  $('#stickers').innerHTML = D.stickers.map((k, i) => `
+    <div class="stk" data-id="${k.id}" style="background:${STK[k.c % 4]};transform:rotate(${((i % 3) - 1) * 1.1}deg)">
+      <div class="tx" contenteditable="plaintext-only" data-edit="stk">${esc(k.text)}</div>
+      <div class="ft"><span class="sw">${STK.map((c, ci) => `<button data-act="col" data-c="${ci}" aria-label="Колір ${ci + 1}" style="background:${c}"></button>`).join('')}</span>${xBtn('delStk', 'Зняти стікер')}</div>
+    </div>`).join('') || '<p class="hint">Тут будуть твої стікери.</p>';
+}
+function renderLinks() {
+  $('#ulinks').innerHTML = D.links.map((l) => {
+    const h = [...l.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+    return `<div class="ulink" data-id="${l.id}"><span class="ic" style="background:hsl(${h} 55% 42%)">${esc([...l.name][0] || '•')}</span><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>${xBtn('delUl', 'Видалити посилання')}</div>`;
+  }).join('');
+}
+const DN = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
+const DFULL = ['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
+const MON = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+const ymd = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+function renderWeek() {
+  const t = new Date(); t.setHours(0,0,0,0);
+  const mon = new Date(day); mon.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+  $('#week').innerHTML = days.map((d) => `<button data-day="${d.getTime()}" class="${+d === +day ? 'on' : (+d === +t ? 'today' : '')}" aria-label="${DFULL[d.getDay()]} ${d.getDate()}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b></button>`).join('');
+  $('#weekRange').textContent = `${days[0].getDate()} ${MON[days[0].getMonth()].slice(0,4)} — ${days[6].getDate()} ${MON[days[6].getMonth()].slice(0,4)}`;
+  $('#today').textContent = DFULL[t.getDay()][0].toUpperCase() + DFULL[t.getDay()].slice(1) + ', ' + t.getDate() + ' ' + MON[t.getMonth()];
+  $('#dayTitle').textContent = +day === +t ? 'Сьогодні' : DFULL[day.getDay()][0].toUpperCase() + DFULL[day.getDay()].slice(1) + ', ' + day.getDate() + ' ' + MON[day.getMonth()];
+  renderDay(days);
+}
+
+/* ---------- календар: секретна адреса iCal (у програмі), або вбудований Google (у браузері) ---------- */
+let icsEvents = null, icsErr = '', icsAt = 0, icsUrl = '';
+function icsDate(v, params) {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(v.trim()); if (!m) return null;
+  if (!m[4]) return { d: new Date(+m[1], +m[2] - 1, +m[3]), allDay: true };
+  if (m[7]) return { d: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])), allDay: false };
+  return { d: new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]), allDay: false };
+}
+function parseIcs(txt) {
+  const lines = txt.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+  const out = []; let ev = null;
+  for (const ln of lines) {
+    if (ln === 'BEGIN:VEVENT') { ev = { ex: [] }; continue; }
+    if (ln === 'END:VEVENT') { if (ev && ev.start) out.push(ev); ev = null; continue; }
+    if (!ev) continue;
+    const i = ln.indexOf(':'); if (i < 0) continue;
+    const [name, ...ps] = ln.slice(0, i).split(';'); const val = ln.slice(i + 1);
+    if (name === 'SUMMARY') ev.title = val.replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ');
+    else if (name === 'DTSTART') ev.start = icsDate(val, ps);
+    else if (name === 'DTEND') ev.end = icsDate(val, ps);
+    else if (name === 'RRULE') ev.rrule = Object.fromEntries(val.split(';').map((x) => x.split('=')));
+    else if (name === 'EXDATE') val.split(',').forEach((x) => { const d = icsDate(x, ps); if (d) ev.ex.push(+d.d); });
+    else if (name === 'RECURRENCE-ID') ev.recId = icsDate(val, ps);
+    else if (name === 'UID') ev.uid = val;
+    else if (name === 'STATUS') ev.status = val;
+  }
+  // перенесені окремі повтори замінюють оригінал
+  const moved = new Set(out.filter((e) => e.recId).map((e) => e.uid + '|' + +e.recId.d));
+  out.forEach((e) => { if (e.rrule) e.moved = moved; });
+  return out.filter((e) => e.status !== 'CANCELLED');
+}
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const BYDAY = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+function occursOn(e, d) {
+  const s = e.start.d, dur = e.end ? +e.end.d - +s : 0;
+  const dayEnd = new Date(d); dayEnd.setDate(d.getDate() + 1);
+  const hits = (st) => {
+    if (e.allDay || e.start.allDay) { const en = e.end ? e.end.d : new Date(+st + 864e5); const en2 = new Date(+en - +s + +st); return st < dayEnd && en2 > d; }
+    return sameDay(st, d);
+  };
+  if (!e.rrule) return hits(s) ? s : null;
+  const r = e.rrule, iv = +(r.INTERVAL || 1), until = r.UNTIL ? icsDate(r.UNTIL).d : null, count = r.COUNT ? +r.COUNT : Infinity;
+  if (s > dayEnd) return null;
+  const at = (base) => { const x = new Date(base); x.setHours(s.getHours(), s.getMinutes(), s.getSeconds(), 0); return x; };
+  const ok = (st) => !(until && st > until) && !e.ex.includes(+st) && !(e.moved && e.moved.has(e.uid + '|' + +st));
+  const dd = new Date(d); dd.setHours(0,0,0,0); const s0 = new Date(s); s0.setHours(0,0,0,0);
+  const diffDays = Math.round((dd - s0) / 864e5);
+  let st = null, n = null;
+  if (r.FREQ === 'DAILY') { if (diffDays % iv === 0) { st = at(dd); n = diffDays / iv; } }
+  else if (r.FREQ === 'WEEKLY') {
+    const days = r.BYDAY ? r.BYDAY.split(',').map((x) => BYDAY[x.slice(-2)]) : [s.getDay()];
+    const wk = (x) => { const m = new Date(x); m.setDate(x.getDate() - ((x.getDay() + 6) % 7)); m.setHours(0,0,0,0); return m; };
+    const weeks = Math.round((wk(dd) - wk(s0)) / (7 * 864e5));
+    if (weeks % iv === 0 && days.includes(dd.getDay())) { st = at(dd); n = weeks / iv * days.length; }
+  } else if (r.FREQ === 'MONTHLY') {
+    const months = (dd.getFullYear() - s.getFullYear()) * 12 + dd.getMonth() - s.getMonth();
+    if (months % iv === 0) {
+      if (r.BYDAY) { const m = /^(-?\d)?(\w\w)$/.exec(r.BYDAY.split(',')[0]); const wd = BYDAY[m[2]], k = +(m[1] || 1);
+        if (dd.getDay() === wd) { const nth = Math.ceil(dd.getDate() / 7); const last = new Date(dd); last.setDate(dd.getDate() + 7); if (k === nth || (k === -1 && last.getMonth() !== dd.getMonth())) st = at(dd); } }
+      else if (dd.getDate() === s.getDate()) st = at(dd);
+      n = months / iv;
+    }
+  } else if (r.FREQ === 'YEARLY') { if (dd.getMonth() === s.getMonth() && dd.getDate() === s.getDate() && (dd.getFullYear() - s.getFullYear()) % iv === 0) { st = at(dd); n = (dd.getFullYear() - s.getFullYear()) / iv; } }
+  if (!st || st < s0 || (n !== null && n >= count) || !ok(st)) return null;
+  return st;
+}
+function eventsOn(d) {
+  if (!icsEvents) return [];
+  return icsEvents.map((e) => { const st = occursOn(e, d); if (!st) return null;
+    const all = e.start.allDay; const en = e.end && !all ? new Date(+st + (+e.end.d - +e.start.d)) : null;
+    return { all, st, en, title: e.title || '(без назви)' }; })
+    .filter(Boolean).sort((a, b) => (b.all - a.all) || (a.st - b.st));
+}
+const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+async function loadIcs(force) {
+  const url = (D.settings.cal || '').trim();
+  if (!APP || !/^https:\/\//.test(url)) { icsEvents = null; return; }
+  if (!force && url === icsUrl && Date.now() - icsAt < 15 * 60e3) return;
+  try { const txt = await inv('fetch_ics', { url }); icsEvents = parseIcs(txt); icsErr = ''; icsAt = Date.now(); icsUrl = url; }
+  catch (e) { icsErr = String(e); }
+  renderWeek();
+}
+function renderDay(days) {
+  const cal = (D.settings.cal || '').trim();
+  const box = $('#calBox');
+  if (!cal) { box.innerHTML = '<p class="hint">Щоб бачити тут свій розклад, встав адресу Google Календаря в <button class="ghost" data-act="settings">Налаштуваннях</button>.</p>'; return; }
+  if (/^https:\/\//.test(cal) && APP) {
+    if (icsErr && !icsEvents) { box.innerHTML = `<p class="hint">Не вдалося завантажити календар: ${esc(icsErr)}</p>`; return; }
+    if (!icsEvents) { box.innerHTML = '<p class="hint">Завантажую календар…</p>'; return; }
+    days.forEach((d) => { if (eventsOn(d).length) { const b = $(`[data-day="${d.getTime()}"]`); if (b) b.insertAdjacentHTML('beforeend', '<span style="width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6"></span>'); } });
+    const ev = eventsOn(day);
+    box.innerHTML = ev.length ? ev.map((e) => `<div style="display:flex;gap:10px;align-items:stretch"><span style="width:46px;flex:none;font-size:13px;font-weight:600;color:var(--mute);padding-top:8px">${e.all ? 'день' : hm(e.st)}</span><div style="flex:1;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:10px;background:#E6ECFB;box-shadow:inset 4px 0 0 var(--blue)"><span style="font-size:14px;font-weight:600">${esc(e.title)}</span>${e.en ? `<span style="font-size:12px;color:#4A4741">до ${hm(e.en)}</span>` : ''}</div></div>`).join('')
+      : '<p class="hint">Нічого не заплановано.</p>';
+    return;
+  }
+  if (!APP && /^https:\/\//.test(cal)) { box.innerHTML = '<p class="hint">Адреса iCal працює лише в програмі. У браузері впиши пошту Gmail.</p>'; return; }
+  if (APP) { box.innerHTML = '<p class="hint">У програмі потрібна секретна адреса iCal (починається з https://calendar.google.com). Як її знайти, написано в Налаштуваннях.</p>'; return; }
+  const next = new Date(day); next.setDate(day.getDate() + 1);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const src = `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(cal)}&mode=AGENDA&dates=${ymd(day)}%2F${ymd(next)}&ctz=${encodeURIComponent(tz)}&showTitle=0&showNav=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&hl=uk`;
+  box.innerHTML = `<iframe class="cal" title="Розклад з Google Календаря" src="${esc(src)}"></iframe>`;
+}
+function render() { renderSpheres(); renderMain(); renderStickers(); renderLinks(); renderWeek(); }
+
+/* ---------- погода (Open-Meteo, без ключа) ---------- */
+const WMO = (c) => c === 0 ? 'Ясно' : c <= 2 ? 'Мінлива хмарність' : c === 3 ? 'Хмарно' : c <= 48 ? 'Туман' : c <= 57 ? 'Мряка' : c <= 67 ? 'Дощ' : c <= 77 ? 'Сніг' : c <= 82 ? 'Злива' : c <= 86 ? 'Снігопад' : 'Гроза';
+const deg = (n) => String(Math.round(n)).replace('-', '−') + '°';
+async function loadWeather() {
+  const w = $('#weather'); const city = (D.settings.city || '').trim();
+  if (!city) { w.innerHTML = '<b style="font-size:17px">Погода</b><span>Вкажи своє місто в налаштуваннях.</span><button class="ghost" data-act="settings" style="color:#fff;text-decoration:underline;align-self:flex-start">Відкрити налаштування</button>'; return; }
+  try {
+    const cacheKey = 'hub-wx', c = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    let data;
+    if (c && c.city === city && Date.now() - c.at < 30 * 60e3) data = c.data;
+    else {
+      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=uk&name=' + encodeURIComponent(city))).json();
+      const p = g.results && g.results[0]; if (!p) throw new Error('Місто не знайдено');
+      const f = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=5`)).json();
+      data = { name: p.name, f }; localStorage.setItem(cacheKey, JSON.stringify({ city, at: Date.now(), data }));
+    }
+    const f = data.f;
+    w.innerHTML = `<div><div style="font-size:13.5px;opacity:.9">${esc(data.name)} · зараз</div><div class="t">${deg(f.current.temperature_2m)}</div><div style="font-size:14px">${WMO(f.current.weather_code)}</div></div>
+      <div class="fc">${f.daily.time.slice(1, 5).map((d, i) => `<div><span>${DN[new Date(d).getDay()]}</span><b>${deg(f.daily.temperature_2m_max[i + 1])}</b><span style="opacity:.85">${deg(f.daily.temperature_2m_min[i + 1])}</span></div>`).join('')}</div>`;
+  } catch (e) { w.innerHTML = `<b style="font-size:17px">Погода</b><span>Не вдалося завантажити: ${esc(e.message || 'немає інтернету')}.</span>`; }
+}
+
+/* ---------- події ---------- */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sph]'); if (b) { D.current = b.dataset.sph; save(); renderSpheres(); renderMain(); return; }
+  const dd = e.target.closest('[data-day]'); if (dd) { day = new Date(+dd.dataset.day); renderWeek(); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act, s = cur(), id = a.closest('[data-id]')?.dataset.id;
+  if (act === 'settings') return openSettings();
+  if (act === 'tg') { const t = s.tasks.find((x) => x.id === id); t.done = !t.done; }
+  if (act === 'delTask') s.tasks = s.tasks.filter((x) => x.id !== id);
+  if (act === 'clearDone') s.tasks = s.tasks.filter((x) => !x.done);
+  if (act === 'delNote') s.notes = s.notes.filter((x) => x.id !== id);
+  if (act === 'delLink') s.links = s.links.filter((x) => x.id !== id);
+  if (act === 'delStk') D.stickers = D.stickers.filter((x) => x.id !== id);
+  if (act === 'col') D.stickers.find((x) => x.id === id).c = +a.dataset.c;
+  if (act === 'delUl') D.links = D.links.filter((x) => x.id !== id);
+  save(); render();
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
+  const [i1, i2] = f.querySelectorAll('input'); const v = i1.value.trim(); if (!v) return i1.focus();
+  const s = cur(); const kind = f.dataset.form;
+  if (kind === 'task') s.tasks.push({ id: uid(), text: v, done: false });
+  if (kind === 'note') s.notes.push({ id: uid(), text: v });
+  if (kind === 'link') s.links.push({ id: uid(), name: v, url: i2.value.trim() });
+  save(); renderSpheres(); renderMain(); $(`#main [data-form="${kind}"] input`).focus();
+});
+document.addEventListener('focusout', (e) => {
+  const el = e.target.closest('[data-edit]'); if (!el) return;
+  const id = el.closest('[data-id]').dataset.id, k = el.dataset.edit, v = el.innerText.trim(), s = cur();
+  const list = k === 'task' ? s.tasks : k === 'note' ? s.notes : D.stickers;
+  const it = list.find((x) => x.id === id); if (!it || it.text === v) return;
+  if (!v) { list.splice(list.indexOf(it), 1); save(); render(); return; }
+  it.text = v; save(); if (k === 'task') renderSpheres();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.closest('[data-edit="task"]')) { e.preventDefault(); e.target.blur(); } });
+$('#stkForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#stkIn').value.trim(); if (!v) return; D.stickers.unshift({ id: uid(), text: v, c: D.stickers.length % 4 }); $('#stkIn').value = ''; save(); renderStickers(); });
+$('#ulForm').addEventListener('submit', (e) => { e.preventDefault(); const n = $('#ulName').value.trim(), u = $('#ulUrl').value.trim(); if (!n || !u) return; D.links.push({ id: uid(), name: n, url: u }); $('#ulName').value = $('#ulUrl').value = ''; save(); renderLinks(); });
+
+let editingSphere = null;
+function openSphere(s) {
+  editingSphere = s || null;
+  $('#sphDlgT').textContent = s ? 'Змінити сферу' : 'Нова сфера';
+  $('#dName').value = s ? s.name : ''; $('#dSub').value = s ? s.sub : ''; $('#dCol').value = s ? s.color : '#2F5BD3';
+  $('#dDel').hidden = !s; $('#sphDlg').showModal();
+}
+$('#addSphere').onclick = () => openSphere(null);
+$('#main').addEventListener('click', (e) => { if (e.target.id === 'editSphere') openSphere(cur()); });
+$('#sphDlg').addEventListener('close', () => {
+  const r = $('#sphDlg').returnValue; const n = $('#dName').value.trim();
+  if (r === 'del' && editingSphere) {
+    const s = editingSphere;
+    if (s.tasks.length || s.notes.length) { if (!confirm('Видалити сферу «' + s.name + '» разом із задачами й нотатками?')) return; }
+    D.spheres = D.spheres.filter((x) => x !== s); D.current = D.spheres[0]?.id || null;
+  } else if (r === 'ok' && n) {
+    if (editingSphere) Object.assign(editingSphere, { name: n, sub: $('#dSub').value.trim(), color: $('#dCol').value });
+    else { const s = mk(n, $('#dSub').value.trim(), $('#dCol').value); D.spheres.push(s); D.current = s.id; }
+  } else return;
+  save(); render();
+});
+
+function openSettings() { $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
+$('#openSettings').onclick = openSettings;
+$('#settings').addEventListener('close', () => {
+  if ($('#settings').returnValue !== 'ok') return;
+  D.settings.city = $('#sCity').value.trim(); D.settings.cal = $('#sCal').value.trim();
+  save(); renderWeek(); loadWeather(); loadIcs(true);
+  if (APP) inv($('#sAuto').checked ? 'plugin:autostart|enable' : 'plugin:autostart|disable').catch(() => {});
+});
+$('#sPick').onclick = pickDir;
+$('#pickFolder').onclick = pickDir;
+$('#sExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' })); a.download = 'hub-backup-' + ymd(new Date()) + '.json'; a.click(); };
+$('#sImport').onclick = () => $('#sFile').click();
+$('#sFile').onchange = async () => { const f = $('#sFile').files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d.spheres) throw 0; D = d; save(); render(); loadWeather(); $('#settings').close(); } catch (e) { alertBox('Це не файл хаба'); } };
+
+render(); loadWeather(); initDir().then(() => loadIcs());
+// у програмі зовнішні посилання відкриваються у звичайному браузері
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]'); if (!a || !APP) return;
+  const u = a.getAttribute('href'); if (!/^(https?|mailto|tg|obsidian):/i.test(u)) return;
+  e.preventDefault(); e.stopPropagation(); inv('plugin:opener|open_url', { url: u }).catch(() => {});
+}, true);
+setInterval(() => { loadWeather(); loadIcs(true); renderWeek(); }, 15 * 60e3);
+})();
+</script>
+</body>
+</html>
