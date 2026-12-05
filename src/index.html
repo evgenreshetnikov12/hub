@@ -55,6 +55,17 @@ aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px
 .wx .fc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .wx .fc div{background:rgba(255,255,255,.16);border-radius:10px;padding:7px 2px;display:flex;flex-direction:column;align-items:center;font-size:12.5px}
 .wx .fc b{font-size:14px}
+.wxm{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;opacity:.92}
+.wxp{font-size:13px;font-weight:600;background:rgba(255,255,255,.16);border-radius:10px;padding:7px 10px}
+.wxh{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;text-align:center}
+.wxh div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}
+.wxh span{opacity:.8}.wxh b{font-size:13px}.wxh small{font-size:10.5px;opacity:.85}
+.wxbtn{align-self:flex-start;color:#fff;font-size:13px;font-weight:600;text-decoration:underline;padding:2px 0}
+#wxDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px}
+#wxDays button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:12px;background:var(--soft)}
+#wxDays button.on{background:var(--ink);color:#fff}
+#wxDays b{font-size:14px}#wxDays small{font-size:11.5px;opacity:.8}
+.wxrow{display:flex;align-items:center;gap:10px;min-height:40px;border-bottom:1px solid #EEEBE5;font-size:14px}
 .card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px}
 .card h2{font-size:16px;font-weight:800}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -179,6 +190,14 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     <input type="file" id="sFile" accept=".json" hidden>
     <p class="hint" id="sVer" style="margin-top:14px"></p>
     <div class="dbtn"><button value="cancel">Скасувати</button><button value="ok" class="pri">Зберегти</button></div>
+  </form>
+</dialog>
+
+<dialog id="wxDlg" style="max-width:560px">
+  <form method="dialog">
+    <div class="ch" style="margin-bottom:12px"><h2 id="wxTitle" style="margin:0">Погода</h2><button value="close" class="ghost">Закрити</button></div>
+    <div id="wxDays"></div>
+    <div id="wxDay"></div>
   </form>
 </dialog>
 
@@ -486,23 +505,89 @@ function render() { renderSpheres(); renderMain(); renderStickers(); renderLinks
 /* ---------- погода (Open-Meteo, без ключа) ---------- */
 const WMO = (c) => c === 0 ? 'Ясно' : c <= 2 ? 'Мінлива хмарність' : c === 3 ? 'Хмарно' : c <= 48 ? 'Туман' : c <= 57 ? 'Мряка' : c <= 67 ? 'Дощ' : c <= 77 ? 'Сніг' : c <= 82 ? 'Злива' : c <= 86 ? 'Снігопад' : 'Гроза';
 const deg = (n) => String(Math.round(n)).replace('-', '−') + '°';
+const kind = (c) => c === 0 ? 'clear' : c <= 2 ? 'part' : c === 3 ? 'cloud' : c <= 48 ? 'fog' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 95 ? 'storm' : 'rain';
+function wIcon(c, day, size) {
+  const k = kind(c), z = size || 22;
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const moon = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+  const cloud = '<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 18z"/>';
+  const p = {
+    clear: day ? sun : moon,
+    part: (day ? '<path d="M8 3v1.5M3.5 7.5H2M4.6 4.1l1 1M12.5 4.1l-1 1"/><path d="M5.5 10.5A3.5 3.5 0 0 1 11.3 7"/>' : '<path d="M10 4.5A4 4 0 0 0 5 9.5"/>') + '<path d="M8 20h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 20z"/>',
+    cloud, fog: '<path d="M4 9h16M2 13h20M5 17h14"/>',
+    rain: '<path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+    snow: '<path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 15z"/><path d="M8 19h.01M12 21h.01M16 19h.01M10 22h.01M14 22h.01"/>',
+    storm: '<path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 15z"/><path d="M12 15l-2 4h4l-2 4"/>'
+  }[k];
+  return `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+}
+// Коротко: коли будуть опади в найближчі 24 години
+function precipSummary(h, from) {
+  const out = []; let curK = null, start = null, last = null;
+  for (let i = from; i < Math.min(from + 24, h.time.length); i++) {
+    const c = h.weather_code[i], k = kind(c);
+    const wet = (k === 'rain' || k === 'snow' || k === 'storm') && (h.precipitation_probability[i] ?? 100) >= 40;
+    const lab = wet ? (k === 'snow' ? 'Сніг' : k === 'storm' ? 'Гроза' : (c <= 57 ? 'Мряка' : 'Дощ')) : null;
+    if (lab !== curK) { if (curK) out.push([curK, start, last]); curK = lab; start = h.time[i]; }
+    last = h.time[i];
+  }
+  if (curK) out.push([curK, start, last]);
+  const t = (x) => x.slice(11, 16), endT = (x) => { const d = new Date(x); d.setHours(d.getHours() + 1); return hm(d); };
+  if (!out.length) return 'Без опадів найближчу добу';
+  return out.slice(0, 2).map(([k, a, b]) => `${k} ${t(a)}–${endT(b)}`).join(' · ');
+}
+let WX = null;
 async function loadWeather() {
   const w = $('#weather'); const city = (D.settings.city || '').trim();
   if (!city) { w.innerHTML = '<b style="font-size:17px">Погода</b><span>Вкажи своє місто в налаштуваннях.</span><button class="ghost" data-act="settings" style="color:#fff;text-decoration:underline;align-self:flex-start">Відкрити налаштування</button>'; return; }
   try {
-    const cacheKey = 'hub-wx', c = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    const cacheKey = 'hub-wx2', c = JSON.parse(localStorage.getItem(cacheKey) || 'null');
     let data;
     if (c && c.city === city && Date.now() - c.at < 30 * 60e3) data = c.data;
     else {
       const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=uk&name=' + encodeURIComponent(city))).json();
-      const p = g.results && g.results[0]; if (!p) throw new Error('Місто не знайдено');
-      const f = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=5`)).json();
+      const p = g.results && g.results[0]; if (!p) throw new Error('місто не знайдено');
+      const q = 'current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day'
+        + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day'
+        + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
+        + '&wind_speed_unit=ms&timezone=auto&forecast_days=7';
+      const f = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&${q}`)).json();
+      if (!f.current) throw new Error('сервіс погоди не відповів');
       data = { name: p.name, f }; localStorage.setItem(cacheKey, JSON.stringify({ city, at: Date.now(), data }));
     }
-    const f = data.f;
-    w.innerHTML = `<div><div style="font-size:13.5px;opacity:.9">${esc(data.name)} · зараз</div><div class="t">${deg(f.current.temperature_2m)}</div><div style="font-size:14px">${WMO(f.current.weather_code)}</div></div>
-      <div class="fc">${f.daily.time.slice(1, 5).map((d, i) => `<div><span>${DN[new Date(d).getDay()]}</span><b>${deg(f.daily.temperature_2m_max[i + 1])}</b><span style="opacity:.85">${deg(f.daily.temperature_2m_min[i + 1])}</span></div>`).join('')}</div>`;
+    WX = data; renderWeather();
   } catch (e) { w.innerHTML = `<b style="font-size:17px">Погода</b><span>Не вдалося завантажити: ${esc(e.message || 'немає інтернету')}.</span>`; }
+}
+function nowIdx(h) { const n = new Date(); const key = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0') + 'T' + String(n.getHours()).padStart(2, '0'); const i = h.time.findIndex((t) => t.startsWith(key)); return i < 0 ? 0 : i; }
+function renderWeather() {
+  const { name, f } = WX, cu = f.current, h = f.hourly, d = f.daily, i0 = nowIdx(h);
+  const hours = [...Array(8)].map((_, k) => i0 + 1 + k * 2).filter((i) => i < h.time.length);
+  $('#weather').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div><div style="font-size:13.5px;opacity:.9">${esc(name)} · зараз</div><div class="t">${deg(cu.temperature_2m)}</div>
+        <div style="font-size:14px">${WMO(cu.weather_code)}</div></div>
+      <div style="opacity:.95">${wIcon(cu.weather_code, cu.is_day, 52)}</div>
+    </div>
+    <div class="wxm"><span>Відчувається ${deg(cu.apparent_temperature)}</span><span>Вітер ${Math.round(cu.wind_speed_10m)} м/с</span><span>Вологість ${cu.relative_humidity_2m}%</span></div>
+    <div class="wxp">${esc(precipSummary(h, i0))}</div>
+    <div class="wxh">${hours.map((i) => `<div><span>${h.time[i].slice(11, 13)}</span>${wIcon(h.weather_code[i], h.is_day[i], 20)}<b>${deg(h.temperature_2m[i])}</b><small>${h.precipitation_probability[i] >= 20 ? h.precipitation_probability[i] + '%' : '&nbsp;'}</small></div>`).join('')}</div>
+    <button class="wxbtn" id="wxMore">Прогноз на тиждень</button>`;
+  $('#wxMore').onclick = openWeatherDlg;
+}
+function openWeatherDlg() {
+  const { name, f } = WX, h = f.hourly, d = f.daily;
+  const sel = (di) => {
+    const day = d.time[di];
+    const idx = h.time.map((t, i) => [t, i]).filter(([t]) => t.startsWith(day)).map(([, i]) => i).filter((i) => +h.time[i].slice(11, 13) % 3 === 0);
+    $('#wxDays').querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === di));
+    $('#wxDay').innerHTML = `
+      <div class="hint" style="margin-bottom:8px">Схід ${d.sunrise[di].slice(11, 16)} · Захід ${d.sunset[di].slice(11, 16)} · ${esc(precipSummary(h, h.time.indexOf(day + 'T00:00')))}</div>
+      ${idx.map((i) => `<div class="wxrow"><span class="hint" style="width:42px">${h.time[i].slice(11, 16)}</span>${wIcon(h.weather_code[i], h.is_day[i], 20)}<span style="flex:1">${WMO(h.weather_code[i])}</span><b style="width:40px;text-align:right">${deg(h.temperature_2m[i])}</b><span class="hint" style="width:104px;text-align:right">відч. ${deg(h.apparent_temperature[i])}${h.precipitation_probability[i] >= 20 ? ' · ' + h.precipitation_probability[i] + '%' : ''}</span></div>`).join('')}`;
+  };
+  $('#wxTitle').textContent = 'Погода · ' + name;
+  $('#wxDays').innerHTML = d.time.map((t, i) => { const dt = new Date(t + 'T12:00'); return `<button><small>${i ? DN[dt.getDay()] : 'Сьог.'}</small>${wIcon(d.weather_code[i], 1, 22)}<b>${deg(d.temperature_2m_max[i])}</b><small>${deg(d.temperature_2m_min[i])}</small></button>`; }).join('');
+  $('#wxDays').querySelectorAll('button').forEach((b, k) => { b.onclick = () => sel(k); });
+  sel(0); $('#wxDlg').showModal();
 }
 
 /* ---------- події ---------- */
