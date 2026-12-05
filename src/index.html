@@ -163,11 +163,20 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.lnkbar{display:flex;align-items:center;gap:8px;width:100%;height:100%;min-height:52px;padding:8px 14px;border-radius:22px;text-align:left;color:#3D3A35}
+.lnkbar b{font-size:12.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;white-space:nowrap}
+.lnkbar .cnt{font-size:12px;font-weight:700;background:#fff;border-radius:99px;padding:2px 8px}
+.lnkbar .chips{flex:1;min-width:0;display:flex;gap:4px;overflow:hidden;mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.lnkbar .chips span{flex:none;font-size:12px;background:rgba(255,255,255,.7);border-radius:99px;padding:3px 8px;white-space:nowrap}
+.lnkbar .go{font-size:20px;line-height:1;color:#1F7A47}.lnkbar:hover{background:rgba(255,255,255,.35)}
+#lnkDlg .add{display:flex;gap:6px}#lnkDlg .add input{flex:1;min-width:0;background:var(--soft);border:0}#lnkDlg .add button{flex:none;width:40px;height:40px;border-radius:10px;background:var(--ink);color:#fff}
+.mono .wrap{display:grid;grid-template-columns:minmax(240px,290px) minmax(0,1fr) minmax(300px,350px);grid-template-rows:auto minmax(0,1fr) minmax(0,31%) auto;grid-template-areas:"h h h" "n m a" "s s a" "s s l";gap:14px}
+.mono .row{display:contents}
+.mono header{grid-area:h}.mono nav{grid-area:n;max-width:none}.mono main{grid-area:m}.mono aside{grid-area:a;max-width:none}.mono .z-stk{grid-area:s}.mono .z-lnk{grid-area:l;max-width:none!important}
+.mono .banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:50;width:min(720px,90vw);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mono aside{gap:10px}.mono #dayCard{flex:1 1 0;min-height:140px;display:flex;flex-direction:column}.mono #calBox{flex:1 1 0;min-height:0;overflow-y:auto}
 html.mono,html.mono body{height:100%;overflow:hidden}
 .mono .wrap{box-sizing:border-box;overflow:hidden}
-.mono .row{flex-wrap:nowrap;align-items:stretch;min-height:0}
-.mono .row.top{flex:1 1 0}
-.mono .row.bot{flex:0 0 31%}
 .mono nav,.mono main,.mono aside,.mono .z-lnk{min-height:0;overflow-y:auto;overflow-x:hidden}
 .mono .z-stk{min-height:0;overflow:hidden}
 .mono .stks{flex:1 1 0;min-height:0;height:auto!important;overflow:auto}
@@ -260,15 +269,8 @@ html.mono,html.mono body{height:100%;overflow:hidden}
       </form>
       <div class="stks" id="stickers"></div>
     </section>
-    <section class="zone z-lnk" style="flex:1 1 300px;max-width:350px">
-      <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Корисні посилання</div>
-      <div id="ulinks" style="display:flex;flex-direction:column;gap:6px"></div>
-      <form class="add" id="ulForm">
-        <input id="ulName" placeholder="Назва" aria-label="Назва посилання">
-        <input id="ulUrl" placeholder="https://…" aria-label="Адреса посилання">
-        <button aria-label="Додати посилання">+</button>
-      </form>
-      <div id="ulPick" class="pickrow" hidden><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
+    <section class="zone z-lnk" style="flex:1 1 300px;max-width:350px;padding:0">
+      <button type="button" class="lnkbar" id="openLinks" title="Відкрити всі посилання"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><b>Корисні посилання</b><span class="cnt" id="ulCount">0</span><span class="chips" id="ulChips"></span><span class="go">›</span></button>
     </section>
   </div>
 </div>
@@ -297,6 +299,18 @@ html.mono,html.mono body{height:100%;overflow:hidden}
   </form>
 </dialog>
 
+<dialog id="lnkDlg" style="max-width:460px">
+  <div class="ch" style="margin-bottom:12px"><h2 style="margin:0;display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Корисні посилання</h2><button type="button" class="ghost" id="closeLinks">Закрити</button></div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+      <div id="ulinks" style="display:flex;flex-direction:column;gap:6px"></div>
+      <form class="add" id="ulForm">
+        <input id="ulName" placeholder="Назва" aria-label="Назва посилання">
+        <input id="ulUrl" placeholder="https://…" aria-label="Адреса посилання">
+        <button aria-label="Додати посилання">+</button>
+      </form>
+      <div id="ulPick" class="pickrow" hidden><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
+  </div>
+</dialog>
 <dialog id="wxDlg" style="max-width:560px">
   <form method="dialog">
     <div class="ch" style="margin-bottom:12px"><h2 id="wxTitle" style="margin:0">Погода</h2><button value="close" class="ghost">Закрити</button></div>
@@ -655,8 +669,13 @@ function renderLinks() {
   $('#ulinks').innerHTML = D.links.map((l) => {
     const h = [...l.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
     return `<div class="ulink" data-id="${l.id}"><span class="ic" style="background:hsl(${h} 55% 42%)">${esc([...l.name][0] || '•')}</span><a ${linkAttrs(l.url)}>${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</a>${xBtn('delUl', 'Видалити посилання')}</div>`;
-  }).join('');
+  }).join('') || '<p class="hint">Поки порожньо. Додай перше посилання нижче.</p>';
+  $('#ulCount').textContent = D.links.length;
+  $('#ulChips').innerHTML = D.links.slice(0, 4).map((l) => `<span>${esc(l.name)}</span>`).join('');
 }
+$('#openLinks').addEventListener('click', () => { $('#lnkDlg').showModal(); });
+$('#closeLinks').addEventListener('click', () => $('#lnkDlg').close());
+$('#lnkDlg').addEventListener('click', (e) => { if (e.target === $('#lnkDlg')) $('#lnkDlg').close(); });
 const DN = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
 const DFULL = ['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
 const MON = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
