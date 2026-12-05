@@ -119,6 +119,30 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .z-sph{background:#ECE8F6}.z-day{background:#E4ECFA}.z-stk{background:#EFE5CF}.z-lnk{background:#E3F1E8}
 .z-day .card,.z-lnk .card{box-shadow:none}
 .row{gap:22px}
+#calDlg{max-width:1180px;width:94vw;height:86vh;padding:0;overflow:hidden}
+#calDlg[open]{display:flex;flex-direction:column}
+.cbar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #ECE9E3;flex-wrap:wrap}
+.cbar h2{font-size:20px;font-weight:700;margin:0 8px 0 4px}
+.cseg{height:32px;padding:0 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--mute)}.cseg.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.cbtn{height:38px;padding:0 14px;border-radius:10px;border:1px solid #DCD8D0 !important;font-weight:600;font-size:14px}
+.cico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}.cico:hover,.cbtn:hover{background:var(--soft)}
+.cnew{height:40px;padding:0 16px 0 12px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;display:flex;align-items:center;gap:6px;margin-left:auto}
+.chead{display:grid;grid-template-columns:56px repeat(7,minmax(0,1fr));border-bottom:1px solid #ECE9E3;padding-right:10px}
+.chead .cd{display:flex;flex-direction:column;align-items:center;padding:8px 0 6px;gap:2px}
+.chead .cd small{font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
+.chead .cd b{font-size:24px;font-weight:500;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.chead .cd.today small{color:var(--blue)}.chead .cd.today b{background:var(--blue);color:#fff}
+.call{display:grid;grid-template-columns:56px repeat(7,minmax(0,1fr));border-bottom:1px solid #ECE9E3;padding-right:10px;min-height:8px}
+.call .ad{border-left:1px solid #ECE9E3;padding:3px;display:flex;flex-direction:column;gap:2px}
+.cbody{flex:1;overflow-y:auto;position:relative}
+.cgrid{display:grid;grid-template-columns:56px repeat(7,minmax(0,1fr));position:relative}
+.ctimes div{height:48px;position:relative}.ctimes span{position:absolute;top:-8px;right:8px;font-size:11px;color:var(--mute)}
+.ccol{position:relative;border-left:1px solid #ECE9E3;background-image:linear-gradient(#ECE9E3 1px,transparent 1px);background-size:100% 48px;cursor:pointer}
+.cev{position:absolute;left:2px;right:4px;border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.3;overflow:hidden;background:#D6E1FA;color:#16306E;box-shadow:inset 3px 0 0 var(--blue);cursor:default}
+.cev b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cev.pend{background:#fff;border:1.5px dashed var(--blue)}
+.cad{border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600;background:var(--blue);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnow{position:absolute;left:0;right:0;height:2px;background:#E8590C;z-index:3}.cnow::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#E8590C}
 </style>
 </head>
 <body>
@@ -156,11 +180,11 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     <aside class="zone z-day">
       <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Мій день</div>
       <section class="wx" id="weather" aria-live="polite"></section>
-      <section class="card">
+      <section class="card" id="weekCard" style="cursor:pointer" title="Відкрити календар">
         <div class="ch"><h2>Тиждень</h2><span class="hint" id="weekRange"></span></div>
         <div class="wk" id="week"></div>
       </section>
-      <section class="card">
+      <section class="card" id="dayCard" style="cursor:pointer" title="Відкрити день">
         <div class="ch"><h2 id="dayTitle">Сьогодні</h2><a class="ghost" href="https://calendar.google.com" target="_blank" rel="noopener">Google Календар ↗</a></div>
         <div id="calBox"></div>
       </section>
@@ -215,6 +239,38 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     <div class="ch" style="margin-bottom:12px"><h2 id="wxTitle" style="margin:0">Погода</h2><button value="close" class="ghost">Закрити</button></div>
     <div id="wxDays"></div>
     <div id="wxDay"></div>
+  </form>
+</dialog>
+
+<dialog id="calDlg">
+  <div class="cbar">
+    <button class="cbtn" id="cToday">Сьогодні</button>
+    <button class="cico" id="cPrev" aria-label="Попередній тиждень"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="cico" id="cNext" aria-label="Наступний тиждень"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <h2 id="cTitle"></h2>
+    <div style="display:flex;background:var(--soft);border-radius:10px;padding:3px"><button class="cseg" id="vDay">День</button><button class="cseg" id="vWeek">Тиждень</button></div>
+    <span class="hint" id="cNote"></span>
+    <button class="cnew" id="cNew"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Створити</button>
+    <button class="cico" id="cClose" aria-label="Закрити"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="chead" id="cHead"></div>
+  <div class="call" id="cAll"></div>
+  <div class="cbody" id="cBody"></div>
+</dialog>
+
+<dialog id="evDlg">
+  <form method="dialog" id="evForm">
+    <h2>Нова подія</h2>
+    <label for="eTitle">Назва</label><input id="eTitle" required placeholder="Наприклад: Зустріч з Іллею">
+    <label for="eDate">Дата</label><input id="eDate" type="date" required>
+    <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;margin-top:12px"><input type="checkbox" id="eAll" style="width:20px;height:20px"> Увесь день</label>
+    <div id="eTimes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label for="eStart">Початок</label><input id="eStart" type="time"></div>
+      <div><label for="eEnd">Кінець</label><input id="eEnd" type="time"></div>
+    </div>
+    <label for="eDesc">Опис (необовʼязково)</label><input id="eDesc">
+    <p class="hint" style="margin-top:12px">Відкриється Google Календар із заповненою подією, там натисни «Зберегти». У хабі подія з'явиться одразу (з пунктирною рамкою, поки Google її не підтягне).</p>
+    <div class="dbtn"><button value="cancel" formnovalidate>Скасувати</button><button value="ok" class="pri">Додати в Google Календар</button></div>
   </form>
 </dialog>
 
@@ -565,18 +621,27 @@ function occursOn(e, d) {
   return st;
 }
 function eventsOn(d) {
-  if (!icsEvents) return [];
-  return icsEvents.map((e) => { const st = occursOn(e, d); if (!st) return null;
+  const feed = (icsEvents || []).map((e) => { const st = occursOn(e, d); if (!st) return null;
     const all = e.start.allDay; const en = e.end && !all ? new Date(+st + (+e.end.d - +e.start.d)) : null;
-    return { all, st, en, title: e.title || '(без назви)' }; })
-    .filter(Boolean).sort((a, b) => (b.all - a.all) || (a.st - b.st));
+    return { all, st, en, title: e.title || '(без назви)' }; }).filter(Boolean);
+  const pend = (D.pending || []).filter((p) => sameDay(new Date(p.st), d))
+    .filter((p) => !feed.some((f) => f.title === p.title && Math.abs(+f.st - p.st) < 6e4 * (p.all ? 1440 : 1)))
+    .map((p) => ({ all: p.all, st: new Date(p.st), en: p.en ? new Date(p.en) : null, title: p.title, pending: true }));
+  return [...feed, ...pend].sort((a, b) => (b.all - a.all) || (a.st - b.st));
 }
+function prunePending() {
+  if (!D.pending || !icsEvents) return;
+  const before = D.pending.length;
+  D.pending = D.pending.filter((p) => Date.now() - p.created < 3 * 864e5 && !eventsOnFeedHas(p));
+  if (D.pending.length !== before) save();
+}
+function eventsOnFeedHas(p) { const d = new Date(p.st); return icsEvents.some((e) => { const st = occursOn(e, d); return st && (e.title || '') === p.title && Math.abs(+st - p.st) < 6e4 * (p.all ? 1440 : 1); }); }
 const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 async function loadIcs(force) {
   const url = (D.settings.cal || '').trim();
   if (!APP || !/^https:\/\//.test(url)) { icsEvents = null; return; }
   if (!force && url === icsUrl && Date.now() - icsAt < 15 * 60e3) return;
-  try { const txt = await inv('fetch_ics', { url }); icsEvents = parseIcs(txt); icsErr = ''; icsAt = Date.now(); icsUrl = url; }
+  try { const txt = await inv('fetch_ics', { url }); icsEvents = parseIcs(txt); icsErr = ''; icsAt = Date.now(); icsUrl = url; prunePending(); if ($('#calDlg').open) renderCal(); }
   catch (e) { icsErr = String(e); }
   renderWeek();
 }
@@ -600,6 +665,86 @@ function renderDay(days) {
   const src = `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(cal)}&mode=AGENDA&dates=${ymd(day)}%2F${ymd(next)}&ctz=${encodeURIComponent(tz)}&showTitle=0&showNav=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&hl=uk`;
   box.innerHTML = `<iframe class="cal" title="Розклад з Google Календаря" src="${esc(src)}"></iframe>`;
 }
+/* ---------- великий календар тижня (як у Google Календарі) ---------- */
+let calStart = null, calView = 'week';
+const HOUR = 48;
+const monday = (d) => { const m = new Date(d); m.setHours(0,0,0,0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
+function openCal(d, view) { calView = view || 'week'; const x = new Date(d || new Date()); x.setHours(0,0,0,0); calStart = calView === 'day' ? x : monday(x); renderCal(); $('#calDlg').showModal(); const b = $('#cBody'); b.scrollTop = HOUR * 7.5; }
+function layoutDay(evs) {
+  // розкладаємо події, що перетинаються, у паралельні колонки
+  const out = []; let cluster = [], end = 0;
+  const flush = () => { const cols = []; cluster.forEach((e) => { let c = cols.findIndex((t) => t <= +e.st); if (c < 0) { c = cols.length; cols.push(0); } cols[c] = +e.en; e.col = c; }); cluster.forEach((e) => { e.n = cols.length; out.push(e); }); cluster = []; };
+  evs.forEach((e) => { if (cluster.length && +e.st >= end) flush(); cluster.push(e); end = Math.max(end, +e.en); });
+  if (cluster.length) flush();
+  return out;
+}
+function renderCal() {
+  const t = new Date(); t.setHours(0,0,0,0);
+  const N = calView === 'day' ? 1 : 7;
+  ['#cHead', '#cAll'].forEach((q) => { $(q).style.gridTemplateColumns = `56px repeat(${N},minmax(0,1fr))`; });
+  $('#vDay').classList.toggle('on', N === 1); $('#vWeek').classList.toggle('on', N === 7);
+  const days = [...Array(N)].map((_, i) => { const d = new Date(calStart); d.setDate(calStart.getDate() + i); return d; });
+  const MONN = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+  const a = days[0], b = days[N - 1];
+  $('#cTitle').textContent = N === 1 ? `${a.getDate()} ${MON[a.getMonth()]} ${a.getFullYear()}, ${DFULL[a.getDay()]}` : a.getMonth() === b.getMonth() ? `${MONN[a.getMonth()]} ${a.getFullYear()}` : `${MONN[a.getMonth()].slice(0,3)} – ${MONN[b.getMonth()].slice(0,3)} ${b.getFullYear()}`;
+  const url = (D.settings.cal || '').trim();
+  $('#cNote').textContent = !APP ? 'Події видно лише в програмі' : !/^https:/.test(url) ? 'Підключи календар у Налаштуваннях' : icsErr && !icsEvents ? 'Не вдалося завантажити календар' : '';
+  $('#cHead').innerHTML = '<div></div>' + days.map((d) => `<div class="cd ${+d === +t ? 'today' : ''}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('');
+  const per = days.map((d) => eventsOn(d));
+  $('#cAll').innerHTML = '<div class="hint" style="font-size:10.5px;padding:4px 6px 0 0;text-align:right">весь<br>день</div>' + per.map((evs) => `<div class="ad">${evs.filter((e) => e.all).map((e) => `<div class="cad" title="${esc(e.title)}" ${e.pending ? 'style="opacity:.6"' : ''}>${esc(e.title)}</div>`).join('')}</div>`).join('');
+  const times = [...Array(24)].map((_, h) => `<div>${h ? `<span>${String(h).padStart(2, '0')}:00</span>` : ''}</div>`).join('');
+  const cols = days.map((d, di) => {
+    const evs = layoutDay(per[di].filter((e) => !e.all).map((e) => ({ ...e, en: e.en || new Date(+e.st + 36e5) })));
+    const now = +d === +t ? `<div class="cnow" style="top:${(new Date().getHours() + new Date().getMinutes() / 60) * HOUR}px"></div>` : '';
+    return `<div class="ccol" data-cday="${+d}" style="height:${24 * HOUR}px">${now}${evs.map((e) => {
+      const top = (e.st.getHours() + e.st.getMinutes() / 60) * HOUR;
+      const endH = sameDay(e.en, e.st) ? e.en.getHours() + e.en.getMinutes() / 60 : 24;
+      const h = Math.max(20, (endH - (e.st.getHours() + e.st.getMinutes() / 60)) * HOUR - 2);
+      const w = 100 / e.n;
+      return `<div class="cev ${e.pending ? 'pend' : ''}" style="top:${top}px;height:${h}px;left:calc(${e.col * w}% + 2px);width:calc(${w}% - 6px);right:auto" title="${esc(e.title)} · ${hm(e.st)}–${hm(e.en)}${e.pending ? ' · очікує синхронізації' : ''}"><b>${esc(e.title)}</b>${h > 30 ? `<span>${hm(e.st)} – ${hm(e.en)}</span>` : ''}</div>`;
+    }).join('')}</div>`;
+  }).join('');
+  $('#cBody').innerHTML = `<div class="cgrid" style="grid-template-columns:56px repeat(${N},minmax(0,1fr))"><div class="ctimes">${times}</div>${cols}</div>`;
+}
+const calStep = () => calView === 'day' ? 1 : 7;
+$('#cPrev').onclick = () => { calStart.setDate(calStart.getDate() - calStep()); renderCal(); };
+$('#cNext').onclick = () => { calStart.setDate(calStart.getDate() + calStep()); renderCal(); };
+$('#cToday').onclick = () => { const t = new Date(); t.setHours(0,0,0,0); calStart = calView === 'day' ? t : monday(t); renderCal(); };
+$('#vDay').onclick = () => { const t = new Date(); t.setHours(0,0,0,0); const inWeek = calView === 'week' && t >= calStart && t < new Date(+calStart + 7 * 864e5); calView = 'day'; calStart = inWeek ? t : new Date(calStart); renderCal(); };
+$('#vWeek').onclick = () => { calView = 'week'; calStart = monday(calStart); renderCal(); };
+$('#cClose').onclick = () => $('#calDlg').close();
+$('#calDlg').addEventListener('click', (e) => { if (e.target === $('#calDlg')) $('#calDlg').close(); });
+$('#cBody').addEventListener('click', (e) => {
+  const col = e.target.closest('[data-cday]'); if (!col || e.target.closest('.cev')) return;
+  const y = e.clientY - col.getBoundingClientRect().top; const mins = Math.floor(y / HOUR * 2) * 30;
+  const d = new Date(+col.dataset.cday); d.setMinutes(mins); openEv(d);
+});
+$('#cNew').onclick = () => { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); openEv(d); };
+const ymdDash = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function openEv(d) {
+  const e = new Date(+d + 36e5);
+  $('#eTitle').value = ''; $('#eDesc').value = ''; $('#eAll').checked = false; $('#eTimes').hidden = false;
+  $('#eDate').value = ymdDash(d); $('#eStart').value = hm(d); $('#eEnd').value = hm(e);
+  $('#evDlg').showModal(); $('#eTitle').focus();
+}
+$('#eAll').onchange = () => { $('#eTimes').hidden = $('#eAll').checked; };
+$('#eStart').onchange = () => { const [h, m] = $('#eStart').value.split(':').map(Number); const e = new Date(2000, 0, 1, h + 1, m); $('#eEnd').value = hm(e); };
+$('#evDlg').addEventListener('close', () => {
+  if ($('#evDlg').returnValue !== 'ok') return;
+  const title = $('#eTitle').value.trim(); if (!title || !$('#eDate').value) return;
+  const [Y, M, Dd] = $('#eDate').value.split('-').map(Number);
+  const all = $('#eAll').checked;
+  let st, en;
+  if (all) { st = new Date(Y, M - 1, Dd); en = new Date(Y, M - 1, Dd + 1); }
+  else { const [h1, m1] = ($('#eStart').value || '09:00').split(':').map(Number); const [h2, m2] = ($('#eEnd').value || '10:00').split(':').map(Number); st = new Date(Y, M - 1, Dd, h1, m1); en = new Date(Y, M - 1, Dd, h2, m2); if (en <= st) en = new Date(+st + 36e5); }
+  const f = (d) => ymd(d) + (all ? '' : 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '00');
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(st) + '%2F' + f(en) + '&ctz=' + encodeURIComponent(tz) + ($('#eDesc').value.trim() ? '&details=' + encodeURIComponent($('#eDesc').value.trim()) : '');
+  (D.pending = D.pending || []).push({ id: uid(), title, st: +st, en: all ? null : +en, all, created: Date.now() });
+  save(); renderWeek(); if ($('#calDlg').open) renderCal();
+  if (APP) inv('plugin:opener|open_url', { url }).catch(() => {}); else window.open(url, '_blank');
+});
+
 function render() { renderSpheres(); renderMain(); renderStickers(); renderLinks(); renderWeek(); }
 
 /* ---------- погода (Open-Meteo, без ключа) ---------- */
@@ -693,7 +838,9 @@ function openWeatherDlg() {
 /* ---------- події ---------- */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-sph]'); if (b) { D.current = b.dataset.sph; save(); renderSpheres(); renderMain(); return; }
-  const dd = e.target.closest('[data-day]'); if (dd) { day = new Date(+dd.dataset.day); renderWeek(); return; }
+  const dd = e.target.closest('#week [data-day]'); if (dd) { day = new Date(+dd.dataset.day); renderWeek(); openCal(day); return; }
+  if (e.target.closest('#weekCard')) { openCal(day); return; }
+  if (e.target.closest('#dayCard') && !e.target.closest('a,button')) { openCal(day, 'day'); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, s = cur(), id = a.closest('[data-id]')?.dataset.id;
   if (act === 'settings') return openSettings();
