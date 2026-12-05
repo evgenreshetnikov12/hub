@@ -399,6 +399,11 @@ html.mono,html.mono body{height:100%;overflow:hidden}
   <div class="cbody" id="cBody"></div>
 </dialog>
 
+<dialog id="evView" style="max-width:380px">
+  <div style="display:flex;gap:12px;align-items:flex-start"><span id="evvC" style="width:14px;height:14px;border-radius:4px;flex:none;margin-top:5px"></span><div style="flex:1;min-width:0"><h2 id="evvT" style="margin:0 0 4px;word-break:break-word"></h2><div id="evvW" class="hint" style="font-size:14px"></div><div id="evvK" class="hint" style="margin-top:2px"></div></div></div>
+  <p id="evvN" class="hint" style="margin:12px 0 0"></p>
+  <div class="dbtn" style="margin-top:16px;flex-wrap:wrap"><a id="evvL" class="ghost" target="_blank" rel="noopener" style="margin-right:auto;align-self:center">Відкрити в Google ↗</a><button type="button" id="evvX">Закрити</button><button type="button" id="evvD" style="background:#B3261E;color:#fff">Видалити</button></div>
+</dialog>
 <dialog id="evDlg">
   <form method="dialog" id="evForm">
     <h2>Нова подія</h2>
@@ -928,14 +933,14 @@ function occursOn(e, d) {
 function eventsOn(d) {
   const feed = (icsEvents || []).map((e) => { const st = occursOn(e, d); if (!st) return null;
     const all = e.start.allDay; const en = e.end && !all ? new Date(+st + (+e.end.d - +e.start.d)) : null;
-    return { all, st, en, ci: e.ci, title: e.title || '(без назви)' }; }).filter(Boolean);
+    return { all, st, en, ci: e.ci, g: e.g, title: e.title || '(без назви)' }; }).filter(Boolean);
   // одна й та сама подія може прийти з двох джерел (адреса iCal + Google напряму, або запрошення в двох календарях) — показуємо один раз
   const seen = new Set();
   const uniq = feed.filter((f) => { const k = f.title.trim().toLowerCase() + '|' + +f.st + '|' + (f.en ? +f.en : '') + '|' + f.all; if (seen.has(k)) return false; seen.add(k); return true; });
   feed.length = 0; feed.push(...uniq);
   const pend = (D.pending || []).filter((p) => sameDay(new Date(p.st), d))
     .filter((p) => !feed.some((f) => f.title === p.title && Math.abs(+f.st - p.st) < 6e4 * (p.all ? 1440 : 1)))
-    .map((p) => ({ all: p.all, st: new Date(p.st), en: p.en ? new Date(p.en) : null, title: p.title, pending: true }));
+    .map((p) => ({ all: p.all, st: new Date(p.st), en: p.en ? new Date(p.en) : null, title: p.title, pending: true, pid: p.id }));
   return [...feed, ...pend].sort((a, b) => (b.all - a.all) || (a.st - b.st));
 }
 function prunePending() {
@@ -961,7 +966,7 @@ async function loadIcs(force) {
   ]);
   const all = [], errs = [];
   gres.forEach((r, ci) => {
-    if (r.status === 'fulfilled') { try { (JSON.parse(r.value).items || []).forEach((it) => { if (it.status === 'cancelled' || !it.start) return; all.push({ uid: it.id, title: it.summary || '', start: gd(it.start), end: it.end ? gd(it.end) : null, ex: [], rrule: null, ci }); }); } catch (e) { errs.push(`${gl[ci].name}: ${e}`); } }
+    if (r.status === 'fulfilled') { try { (JSON.parse(r.value).items || []).forEach((it) => { if (it.status === 'cancelled' || !it.start) return; all.push({ uid: it.id, title: it.summary || '', start: gd(it.start), end: it.end ? gd(it.end) : null, ex: [], rrule: null, ci, g: { acc: gl[ci].acc, cal: gl[ci].id, id: it.id, link: it.htmlLink, rec: !!it.recurringEventId, cname: gl[ci].name } }); }); } catch (e) { errs.push(`${gl[ci].name}: ${e}`); } }
     else { if (String(r.reason) === 'relogin') gNeedLogin(gl[ci].acc); errs.push(`${gl[ci].name}: ${r.reason}`); }
   });
   res.forEach((r, i) => {
@@ -982,7 +987,7 @@ function renderDay(days) {
     if (!icsEvents) { box.innerHTML = '<p class="hint">Завантажую календар…</p>'; return; }
     days.forEach((d) => { if (eventsOn(d).length) { const b = $(`[data-day="${d.getTime()}"]`); if (b) b.insertAdjacentHTML('beforeend', '<span style="width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6"></span>'); } });
     const ev = eventsOn(day);
-    box.innerHTML = ev.length ? ev.map((e) => `<div style="display:flex;gap:10px;align-items:stretch"><span style="width:46px;flex:none;font-size:13px;font-weight:600;color:var(--mute);padding-top:8px">${e.all ? 'день' : hm(e.st)}</span><div style="flex:1;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:10px;background:${calC(e)[0]};box-shadow:inset 4px 0 0 ${calC(e)[1]}"><span style="font-size:14px;font-weight:600">${esc(e.title)}</span>${e.en ? `<span style="font-size:12px;color:#4A4741">до ${hm(e.en)}</span>` : ''}</div></div>`).join('')
+    box.innerHTML = ev.length ? ev.map((e) => `<div class="devt" data-ev="${evKey(e)}" style="display:flex;gap:10px;align-items:stretch;cursor:pointer"><span style="width:46px;flex:none;font-size:13px;font-weight:600;color:var(--mute);padding-top:8px">${e.all ? 'день' : hm(e.st)}</span><div style="flex:1;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:10px;background:${calC(e)[0]};box-shadow:inset 4px 0 0 ${calC(e)[1]}"><span style="font-size:14px;font-weight:600">${esc(e.title)}</span>${e.en ? `<span style="font-size:12px;color:#4A4741">до ${hm(e.en)}</span>` : ''}</div></div>`).join('')
       : '<p class="hint">Нічого не заплановано.</p>';
     return;
   }
@@ -1018,7 +1023,7 @@ function renderCal() {
   $('#cNote').textContent = !APP ? 'Події видно лише в програмі' : !calUrls().length && !gOn ? 'Підключи календар у Налаштуваннях' : icsErr && !icsEvents ? 'Не вдалося завантажити календар' : icsErr ? 'Не вдалося завантажити: ' + icsErr.replace(/:[^;]*/g, '') : '';
   $('#cHead').innerHTML = '<div></div>' + days.map((d) => `<div class="cd ${+d === +t ? 'today' : ''}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('');
   const per = days.map((d) => eventsOn(d));
-  $('#cAll').innerHTML = '<div class="hint" style="font-size:10.5px;padding:4px 6px 0 0;text-align:right">весь<br>день</div>' + per.map((evs) => `<div class="ad">${evs.filter((e) => e.all).map((e) => `<div class="cad" title="${esc(e.title)}" style="background:${calC(e)[1]};${e.pending ? 'opacity:.6' : ''}">${esc(e.title)}</div>`).join('')}</div>`).join('');
+  $('#cAll').innerHTML = '<div class="hint" style="font-size:10.5px;padding:4px 6px 0 0;text-align:right">весь<br>день</div>' + per.map((evs) => `<div class="ad">${evs.filter((e) => e.all).map((e) => `<div class="cad" data-ev="${evKey(e)}" title="${esc(e.title)}" style="background:${calC(e)[1]};${e.pending ? 'opacity:.6' : ''}">${esc(e.title)}</div>`).join('')}</div>`).join('');
   const times = [...Array(24)].map((_, h) => `<div>${h ? `<span>${String(h).padStart(2, '0')}:00</span>` : ''}</div>`).join('');
   const cols = days.map((d, di) => {
     const evs = layoutDay(per[di].filter((e) => !e.all).map((e) => ({ ...e, en: e.en || new Date(+e.st + 36e5) })));
@@ -1028,7 +1033,7 @@ function renderCal() {
       const endH = sameDay(e.en, e.st) ? e.en.getHours() + e.en.getMinutes() / 60 : 24;
       const h = Math.max(20, (endH - (e.st.getHours() + e.st.getMinutes() / 60)) * HOUR - 2);
       const w = 100 / e.n;
-      return `<div class="cev ${e.pending ? 'pend' : ''}" style="${e.pending ? '' : `background:${calC(e)[2]};color:${calC(e)[3]};box-shadow:inset 3px 0 0 ${calC(e)[1]};`}top:${top}px;height:${h}px;left:calc(${e.col * w}% + 2px);width:calc(${w}% - 6px);right:auto" title="${esc(e.title)} · ${hm(e.st)}–${hm(e.en)}${e.pending ? ' · очікує синхронізації' : ''}"><b>${esc(e.title)}</b>${h > 30 ? `<span>${hm(e.st)} – ${hm(e.en)}</span>` : ''}</div>`;
+      return `<div class="cev ${e.pending ? 'pend' : ''}" data-ev="${evKey(e)}" style="${e.pending ? '' : `background:${calC(e)[2]};color:${calC(e)[3]};box-shadow:inset 3px 0 0 ${calC(e)[1]};`}top:${top}px;height:${h}px;left:calc(${e.col * w}% + 2px);width:calc(${w}% - 6px);right:auto" title="${esc(e.title)} · ${hm(e.st)}–${hm(e.en)}${e.pending ? ' · очікує синхронізації' : ''}"><b>${esc(e.title)}</b>${h > 30 ? `<span>${hm(e.st)} – ${hm(e.en)}</span>` : ''}</div>`;
     }).join('')}</div>`;
   }).join('');
   $('#cBody').innerHTML = `<div class="cgrid" style="grid-template-columns:56px repeat(${N},minmax(0,1fr))"><div class="ctimes">${times}</div>${cols}</div>`;
@@ -1047,6 +1052,37 @@ $('#cBody').addEventListener('click', (e) => {
   const d = new Date(+col.dataset.cday); d.setMinutes(mins); openEv(d);
 });
 $('#cNew').onclick = () => { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); openEv(d); };
+// клік по події: подробиці та видалення
+const evMap = new Map();
+function evKey(e) { const k = 'e' + (e.g ? e.g.acc + '_' + e.g.id : e.pending ? 'p' + e.pid : e.ci + '_' + +e.st + '_' + e.title).replace(/[^\w-]/g, '_'); evMap.set(k, e); return k; }
+let evCur = null;
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-ev]'); if (!el) return; const ev = evMap.get(el.dataset.ev); if (!ev) return;
+  e.stopPropagation(); e.preventDefault(); evCur = ev;
+  const DFN = (d) => `${d.getDate()} ${MON[d.getMonth()]}, ${DFULL[d.getDay()]}`;
+  $('#evvT').textContent = ev.title; $('#evvC').style.background = ev.pending ? '#fff' : calC(ev)[1]; $('#evvC').style.border = ev.pending ? '2px dashed var(--blue)' : '0';
+  $('#evvW').textContent = DFN(ev.st) + (ev.all ? ' · увесь день' : ` · ${hm(ev.st)}${ev.en ? ' – ' + hm(ev.en) : ''}`);
+  $('#evvK').textContent = ev.pending ? 'Чекає, поки Google її підтягне' : ev.g ? `${ev.g.cname}${gAccs.length > 1 ? ' · ' + gName(ev.g.acc) : ''}` : 'Календар з адреси iCal';
+  const cal = ev.g && (D.settings.gcals || []).find((c) => c.acc === ev.g.acc && c.id === ev.g.cal);
+  const canDel = ev.pending || (ev.g && cal && cal.write);
+  $('#evvD').hidden = !canDel;
+  $('#evvN').textContent = canDel ? (ev.g && ev.g.rec ? 'Це повторювана подія: видалиться лише цей раз.' : '') : ev.g ? 'Цей календар лише для перегляду, видаляти з нього не можна.' : 'Події з адрес iCal хаб лише показує. Щоб видаляти їх з хаба, підключи Google напряму в Налаштуваннях.';
+  $('#evvL').hidden = !(ev.g && ev.g.link); if (ev.g && ev.g.link) $('#evvL').href = ev.g.link;
+  $('#evView').showModal();
+}, true);
+$('#evvX').onclick = () => $('#evView').close();
+$('#evView').addEventListener('click', (e) => { if (e.target === $('#evView')) $('#evView').close(); });
+$('#evvD').onclick = async () => {
+  const ev = evCur; if (!ev) return;
+  if (!(await askConfirm(`Видалити подію «${ev.title}»${ev.g ? ' з Google Календаря' : ''}?`))) return;
+  $('#evView').close();
+  if (ev.pending) { D.pending = (D.pending || []).filter((p) => p.id !== ev.pid); save(); renderWeek(); if ($('#calDlg').open) renderCal(); return; }
+  try {
+    await inv('google_api', { account: ev.g.acc, method: 'DELETE', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ev.g.cal)}/events/${encodeURIComponent(ev.g.id)}` });
+    icsEvents = (icsEvents || []).filter((x) => !(x.g && x.g.id === ev.g.id && x.g.acc === ev.g.acc));
+    renderWeek(); if ($('#calDlg').open) renderCal(); setState('Подію видалено'); loadIcs(true);
+  } catch (err) { if (String(err) === 'relogin') gNeedLogin(ev.g.acc); setState('Не вдалося видалити: ' + err, true); }
+};
 const ymdDash = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function openEv(d) {
   const e = new Date(+d + 36e5);
