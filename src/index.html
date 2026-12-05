@@ -48,6 +48,11 @@ main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:22px;padd
 .note{position:relative;background:#fff;border-radius:10px;padding:10px 34px 10px 12px;line-height:1.45;white-space:pre-wrap;outline:none}
 .note .x{position:absolute;top:4px;right:4px}
 .links{display:flex;flex-wrap:wrap;gap:6px}
+.lgrp{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:14px;padding:12px}
+.lgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:4px}.lgh b{font-size:14px}
+.lrow{display:flex;align-items:center;gap:4px;min-height:48px;padding:4px 4px 4px 12px;border-radius:10px;background:var(--soft)}
+.lrow:hover .x{opacity:1}.lrow a:hover{text-decoration:none}.lrow a:hover span:first-child{text-decoration:underline}
+.lform{display:grid;grid-template-columns:1fr 1fr 40px;gap:6px}.lform input{background:var(--soft)}
 .lnk{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:0 4px 0 12px;background:#fff;border-radius:99px}
 aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px}
 .wx{background:var(--blue);color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -247,6 +252,7 @@ const stkHtml = (k) => k.html != null ? cleanHtml(k.html) : esc(k.text);
 const uid = () => Math.random().toString(36).slice(2, 9);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const host = (u) => { try { return new URL(safeUrl(u)).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
 const safeUrl = (u) => { u = String(u || '').trim(); if (!u) return '#'; if (!/^[a-z]+:/i.test(u)) u = 'https://' + u; return /^(https?|obsidian|mailto|tg):/i.test(u) ? u : '#'; };
 
 const mk = (name, sub, color) => ({ id: uid(), name, sub, color, tasks: [], notes: [], links: [] });
@@ -393,9 +399,23 @@ function renderMain() {
       <section class="box"><h3>Нотатки</h3>
         ${s.notes.map((n) => `<div class="note" data-id="${n.id}"><div contenteditable="plaintext-only" data-edit="note" style="outline:none">${esc(n.text)}</div>${xBtn('delNote', 'Видалити нотатку')}</div>`).join('')}
         <form class="add" data-form="note"><input placeholder="Нова нотатка…" aria-label="Нова нотатка"><button>+</button></form>
-        <h3 style="margin-top:6px">Посилання сфери</h3>
-        <div class="links">${s.links.map((l) => `<span class="lnk" data-id="${l.id}"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>${xBtn('delLink', 'Видалити посилання')}</span>`).join('')}</div>
-        <form class="add" data-form="link"><input placeholder="Назва" aria-label="Назва посилання"><input placeholder="https://…" aria-label="Адреса"><button>+</button></form>
+      </section>
+      <section class="box" style="grid-column:1/-1"><h3>Посилання сфери</h3>
+        <div class="grid2">${[['work', 'Для роботи', 'те, чим користуєшся напряму', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'],
+          ['idea', 'Ідеї та референси', 'натхнення, концепти, цікаве', '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>']].map(([k, title, sub, ic]) => `
+          <div class="lgrp">
+            <div class="lgh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><b>${title}</b><span class="hint" style="flex-basis:100%">${sub}</span></div>
+            ${s.links.filter((l) => (l.kind || 'work') === k).map((l) => `<div class="lrow" data-id="${l.id}">
+              <a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" style="flex:1;min-width:0;display:flex;flex-direction:column;color:var(--ink)">
+                <span style="font-weight:600">${esc(l.name)}</span>
+                <span class="hint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.note ? l.note : host(l.url))}</span></a>
+              <button class="x" data-act="mvLink" aria-label="Перенести" title="${k === 'work' ? 'Перенести в ідеї' : 'Перенести в робочі'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
+              ${xBtn('delLink', 'Видалити посилання')}</div>`).join('') || '<span class="hint" style="padding:2px">Поки порожньо</span>'}
+            <form class="add lform" data-form="link" data-kind="${k}">
+              <input placeholder="Назва" aria-label="Назва посилання"><input placeholder="https://…" aria-label="Адреса">
+              <input placeholder="Коротко, про що (необовʼязково)" aria-label="Опис" style="grid-column:1/-1"><button style="grid-row:1;grid-column:3">+</button>
+            </form>
+          </div>`).join('')}</div>
       </section>
     </div>`;
 }
@@ -631,6 +651,7 @@ document.addEventListener('click', (e) => {
   if (act === 'clearDone') s.tasks = s.tasks.filter((x) => !x.done);
   if (act === 'delNote') s.notes = s.notes.filter((x) => x.id !== id);
   if (act === 'delLink') s.links = s.links.filter((x) => x.id !== id);
+  if (act === 'mvLink') { const l = s.links.find((x) => x.id === id); l.kind = (l.kind || 'work') === 'work' ? 'idea' : 'work'; }
   if (act === 'delStk') D.stickers = D.stickers.filter((x) => x.id !== id);
   if (act === 'col') D.stickers.find((x) => x.id === id).c = +a.dataset.c;
   if (act === 'delUl') D.links = D.links.filter((x) => x.id !== id);
@@ -642,7 +663,7 @@ document.addEventListener('submit', (e) => {
   const s = cur(); const kind = f.dataset.form;
   if (kind === 'task') s.tasks.push({ id: uid(), text: v, done: false });
   if (kind === 'note') s.notes.push({ id: uid(), text: v });
-  if (kind === 'link') s.links.push({ id: uid(), name: v, url: i2.value.trim() });
+  if (kind === 'link') { const i3 = f.querySelectorAll('input')[2]; s.links.push({ id: uid(), name: v, url: i2.value.trim(), note: i3.value.trim(), kind: f.dataset.kind || 'work' }); }
   save(); renderSpheres(); renderMain(); $(`#main [data-form="${kind}"] input`).focus();
 });
 document.addEventListener('focusout', (e) => {
