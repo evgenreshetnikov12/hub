@@ -122,7 +122,8 @@ aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px
 .stk.dragging{box-shadow:0 14px 30px rgba(0,0,0,.22);cursor:grabbing;transition:none}
 .stk.dragging .grip{cursor:grabbing}
 .stk{min-height:130px;padding:14px 14px 12px;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
-.stk .tx{white-space:pre-wrap;line-height:1.4;outline:none;min-height:40px}
+.stk .tx{white-space:pre-wrap;line-height:1.4;outline:none;min-height:40px;overflow-wrap:anywhere}
+.slink{color:#2F5BD3;text-decoration:underline;text-decoration-color:rgba(47,91,211,.4);cursor:pointer;word-break:break-all;background:rgba(255,255,255,.55);border-radius:5px;padding:0 4px;text-decoration:none!important}.slink:hover{text-decoration-color:#2F5BD3}
 .stk .tx mark{background:#FFE14D;color:inherit;border-radius:2px;padding:0 1px}
 .stk .tx s{opacity:.7}
 #fmtBar{position:absolute;z-index:50;display:flex;gap:2px;background:var(--ink);border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -352,14 +353,22 @@ const KEY = 'hub-data-v1', FILE = 'hub-data.json';
 const STK = ['#FFE58A','#FFC9D6','#BDEBCF','#C7DBFF','#FFFFFF'];
 const MARK = '#FFE14D';
 // Стікери зберігають простий HTML: лише закреслення, маркер, жирний/курсив і переноси рядків
-function cleanHtml(html) {
+const URL_RE = /((?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]])/gi;
+function linkText(t) {
+  let out = '', last = 0;
+  String(t).replace(URL_RE, (m, _g, i) => { out += esc(t.slice(last, i)); const href = /^www\./i.test(m) ? 'https://' + m : m; let lab = m.replace(/^https?:\/\/(www\.)?/i, '').replace(/^www\./i, ''); if (lab.length > 28) lab = lab.slice(0, 26) + '…';
+    out += `<a class="slink" href="${esc(href)}" data-u="${esc(m)}" target="_blank" rel="noopener" contenteditable="false" title="${esc(m)}">${esc(lab)} ↗</a>`; last = i + m.length; return m; });
+  return out + esc(t.slice(last));
+}
+function cleanHtml(html, link) {
   const box = document.createElement('div'); box.innerHTML = html;
   const OK = { S: 's', STRIKE: 's', DEL: 's', MARK: 'mark', B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', BR: 'br', DIV: 'div', P: 'div' };
   const walk = (node) => {
     let out = '';
     node.childNodes.forEach((n) => {
-      if (n.nodeType === 3) { out += esc(n.textContent); return; }
+      if (n.nodeType === 3) { out += link ? linkText(n.textContent) : esc(n.textContent); return; }
       if (n.nodeType !== 1) return;
+      if (n.tagName === 'A' && n.dataset.u) { out += link ? linkText(n.dataset.u) : esc(n.dataset.u); return; }
       const inner = walk(n); let tag = OK[n.tagName];
       if (n.tagName === 'SPAN' || n.tagName === 'FONT') {
         const st = n.getAttribute('style') || '';
@@ -373,7 +382,7 @@ function cleanHtml(html) {
   };
   return walk(box);
 }
-const stkHtml = (k) => k.html != null ? cleanHtml(k.html) : esc(k.text);
+const stkHtml = (k) => k.html != null ? cleanHtml(k.html, true) : linkText(k.text || '');
 const uid = () => Math.random().toString(36).slice(2, 9);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -991,8 +1000,8 @@ document.addEventListener('focusout', (e) => {
 function saveStk(el) {
   const it = D.stickers.find((x) => x.id === el.closest('[data-id]').dataset.id); if (!it) return;
   if (!el.innerText.trim()) { D.stickers.splice(D.stickers.indexOf(it), 1); save(); renderStickers(); return; }
-  const h = cleanHtml(el.innerHTML); if (h === stkHtml(it)) return;
-  it.html = h; it.text = el.innerText.trim(); save();
+  const h = cleanHtml(el.innerHTML); if (h === (it.html != null ? cleanHtml(it.html) : esc(it.text))) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = h.replace(/<br>|<\/div>/g, '\n'); it.html = h; it.text = tmp.textContent.trim(); save();
 }
 /* ---------- панелька форматування для стікерів ---------- */
 const bar = document.createElement('div'); bar.id = 'fmtBar'; bar.hidden = true;
@@ -1129,6 +1138,15 @@ document.addEventListener('click', (e) => {
   if (!APP) { setState('Папки з компа відкриваються лише в програмі', true); return; }
   inv('open_local', { path: a.dataset.local }).catch((err) => setState(String(err), true));
 }, true);
+// посилання в стікерах: клік відкриває, а після редагування текст знову стає посиланням
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a.slink'); if (!a || APP) return;
+  e.preventDefault(); window.open(a.href, '_blank', 'noopener');
+});
+document.addEventListener('focusout', (e) => {
+  const t = e.target; if (!t.classList || !t.classList.contains('tx') || !t.closest('.stk')) return;
+  setTimeout(() => { if (document.activeElement !== t) t.innerHTML = cleanHtml(t.innerHTML, true); }, 0);
+});
 // у програмі зовнішні посилання відкриваються у звичайному браузері
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href]'); if (!a || !APP) return;
