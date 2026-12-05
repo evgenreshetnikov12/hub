@@ -5,6 +5,10 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+# релізи збираються по черзі, щоб найновіша версія завжди ставала «latest»
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-latest
