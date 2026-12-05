@@ -172,6 +172,8 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     <div id="sAutoRow" hidden><label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sAuto" style="width:20px;height:20px"> Запускати хаб разом з Windows</label></div>
     <label>Де лежать дані</label>
     <div style="display:flex;gap:8px;align-items:center"><span class="hint" id="sFolder" style="flex:1;word-break:break-all">не обрано</span><button type="button" class="ghost" id="sPick">Змінити</button></div>
+    <div id="sAppFolder" hidden style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="ghost" id="sOpen">Відкрити папку</button><button type="button" class="ghost" id="sReset">Повернути стандартне місце</button></div>
+    <p class="hint" id="sAppHint" hidden>Можна вибрати, наприклад, папку на Google Диску або в OneDrive. Тоді дані будуть і в хмарі. Якщо в обраній папці вже є дані хаба, програма відкриє їх.</p>
     <label>Резервна копія</label>
     <div style="display:flex;gap:12px"><button type="button" class="ghost" id="sExport">Завантажити копію</button><button type="button" class="ghost" id="sImport">Відновити з файлу</button></div>
     <input type="file" id="sFile" accept=".json" hidden>
@@ -274,7 +276,7 @@ async function pickDir() {
 }
 async function initDir() {
   if (APP) {
-    $('#sPick').hidden = true;
+    $('#sAppFolder').hidden = false; $('#sAppHint').hidden = false;
     try { $('#sFolder').textContent = await inv('data_folder'); } catch (e) {}
     try {
       const txt = await inv('load_data');
@@ -571,7 +573,20 @@ $('#settings').addEventListener('close', () => {
   save(); renderWeek(); loadWeather(); loadIcs(true);
   if (APP) inv($('#sAuto').checked ? 'plugin:autostart|enable' : 'plugin:autostart|disable').catch(() => {});
 });
-$('#sPick').onclick = pickDir;
+$('#sPick').onclick = () => APP ? appMoveData(() => inv('choose_data_folder')) : pickDir();
+async function appMoveData(fn) {
+  try {
+    await writeFile();
+    const dir = await fn(); if (!dir) return;
+    $('#sFolder').textContent = dir;
+    const txt = await inv('load_data');
+    if (txt) { const fd = JSON.parse(txt); if (fd && fd.spheres) { D = fd; localStorage.setItem(KEY, JSON.stringify(D)); render(); loadWeather(); loadIcs(true); } }
+    else writeFile();
+    setState('Дані тепер тут: ' + dir);
+  } catch (e) { setState('Не вдалося перенести дані: ' + e, true); }
+}
+$('#sOpen').onclick = () => inv('open_data_folder').catch((e) => setState('Не вдалося відкрити папку: ' + e, true));
+$('#sReset').onclick = () => appMoveData(() => inv('reset_data_folder'));
 $('#pickFolder').onclick = pickDir;
 $('#sExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' })); a.download = 'hub-backup-' + ymd(new Date()) + '.json'; a.click(); };
 $('#sImport').onclick = () => $('#sFile').click();

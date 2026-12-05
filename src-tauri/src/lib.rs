@@ -1,14 +1,69 @@
 use std::fs;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 
 const FILE: &str = "hub-data.json";
 
-fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+/// Службова папка програми: тут лежить location.txt з обраним місцем для даних.
+fn app_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
+}
+
+/// Папка з даними: обрана користувачем (якщо вона існує), інакше службова.
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let base = app_dir(app)?;
+    if let Ok(loc) = fs::read_to_string(base.join("location.txt")) {
+        let p = PathBuf::from(loc.trim());
+        if !loc.trim().is_empty() && p.is_dir() {
+            return Ok(p);
+        }
+    }
+    Ok(base)
+}
+
+/// Відкриває вікно вибору папки і переносить туди дані.
+/// Якщо в новій папці вже є hub-data.json (наприклад, з іншого компа через Google Диск), береться він.
+#[tauri::command]
+async fn choose_data_folder(app: AppHandle) -> Result<Option<String>, String> {
+    let picked = app.dialog().file().set_title("Куди зберігати дані хаба").blocking_pick_folder();
+    let Some(fp) = picked else { return Ok(None) };
+    let new_dir = fp.into_path().map_err(|e| e.to_string())?;
+    let old = data_dir(&app)?.join(FILE);
+    let new = new_dir.join(FILE);
+    if !new.exists() {
+        if old.exists() {
+            fs::copy(&old, &new).map_err(|e| format!("Не вдалося скопіювати дані: {e}"))?;
+        } else {
+            fs::write(&new, b"").map_err(|e| format!("У цю папку не можна записувати: {e}"))?;
+            let _ = fs::remove_file(&new);
+        }
+    }
+    fs::write(app_dir(&app)?.join("location.txt"), new_dir.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
+    Ok(Some(new_dir.to_string_lossy().into_owned()))
+}
+
+/// Повертає дані у стандартну службову папку (копіює туди поточний файл).
+#[tauri::command]
+fn reset_data_folder(app: AppHandle) -> Result<String, String> {
+    let base = app_dir(&app)?;
+    let cur = data_dir(&app)?.join(FILE);
+    if cur.exists() && cur != base.join(FILE) {
+        fs::copy(&cur, base.join(FILE)).map_err(|e| e.to_string())?;
+    }
+    let _ = fs::remove_file(base.join("location.txt"));
+    Ok(base.to_string_lossy().into_owned())
+}
+
+/// Відкриває папку з даними у Провіднику.
+#[tauri::command]
+fn open_data_folder(app: AppHandle) -> Result<(), String> {
+    let dir = data_dir(&app)?;
+    app.opener().open_path(dir.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 }
 
 /// Читає дані хаба з файлу. Повертає порожній рядок, якщо файлу ще нема.
@@ -89,11 +144,12 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }
