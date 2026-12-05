@@ -99,6 +99,11 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     </div>
   </header>
 
+  <div class="banner" id="updBanner" hidden style="background:#E6ECFB">
+    <span id="updText">Є нова версія хаба.</span>
+    <button id="updBtn">Оновити</button>
+  </div>
+
   <div class="banner" id="folderBanner" hidden>
     <span id="folderText">Обери папку, де хаб зберігатиме свої дані (наприклад, цю ж папку «Хаб»).</span>
     <button id="pickFolder">Обрати папку</button>
@@ -164,6 +169,7 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     <label>Резервна копія</label>
     <div style="display:flex;gap:12px"><button type="button" class="ghost" id="sExport">Завантажити копію</button><button type="button" class="ghost" id="sImport">Відновити з файлу</button></div>
     <input type="file" id="sFile" accept=".json" hidden>
+    <p class="hint" id="sVer" style="margin-top:14px"></p>
     <div class="dbtn"><button value="cancel">Скасувати</button><button value="ok" class="pri">Зберегти</button></div>
   </form>
 </dialog>
@@ -272,6 +278,8 @@ async function initDir() {
     } catch (e) { setState('Не вдалося прочитати дані: ' + e, true); }
     $('#sAutoRow').hidden = false;
     try { $('#sAuto').checked = await inv('plugin:autostart|is_enabled'); } catch (e) {}
+    try { $('#sVer').textContent = 'Версія ' + await inv('app_version'); } catch (e) {}
+    checkUpdate();
     return;
   }
   if (!window.showDirectoryPicker) { setState('Збережено в браузері'); return; }
@@ -285,6 +293,18 @@ async function initDir() {
   $('#pickFolder').textContent = 'Дозволити';
   $('#pickFolder').onclick = async () => { if ((await h.requestPermission({ mode: 'readwrite' })) === 'granted') useDir(h); };
 }
+async function checkUpdate() {
+  try {
+    const v = await inv('check_update'); if (!v) return;
+    $('#updText').textContent = 'Є нова версія хаба (' + v + '). Твої дані нікуди не дінуться.';
+    $('#updBanner').hidden = false;
+  } catch (e) { /* немає інтернету — спробуємо пізніше */ }
+}
+$('#updBtn').onclick = async () => {
+  $('#updBtn').disabled = true; $('#updText').textContent = 'Завантажую оновлення… Хаб сам перезапуститься.';
+  try { await writeFile(); await inv('install_update'); }
+  catch (e) { $('#updText').textContent = 'Не вдалося оновитися: ' + e; $('#updBtn').disabled = false; }
+};
 function alertBox(t) { setState(t, true); }
 
 /* ---------- малювання ---------- */
@@ -559,6 +579,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); e.stopPropagation(); inv('plugin:opener|open_url', { url: u }).catch(() => {});
 }, true);
 setInterval(() => { loadWeather(); loadIcs(true); renderWeek(); }, 15 * 60e3);
+if (APP) setInterval(checkUpdate, 3 * 3600e3);
 })();
 </script>
 </body>
