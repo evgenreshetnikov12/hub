@@ -280,9 +280,9 @@ html.mono,html.mono body{height:100%;overflow:hidden}
     <input id="sCity" placeholder="Почни вводити: Київ, Львів, Дніпро…" autocomplete="off">
     <div id="sCityRes" class="cityres"></div>
     <p class="hint" id="sCityPicked" style="margin-top:6px"></p>
-    <label for="sCal">Google Календар: секретна адреса у форматі iCal</label>
-    <input id="sCal" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
-    <p class="hint">Де її взяти: Google Календар → Налаштування (шестерня) → зліва вибери свій календар → «Інтеграція календаря» → «Секретна адреса у форматі iCal» → скопіювати. Нікому її не показуй.</p>
+    <label for="sCal">Google Календарі: секретні адреси у форматі iCal (кожна з нового рядка)</label>
+    <textarea id="sCal" rows="3" style="resize:vertical;min-height:70px;padding:10px 12px;border-radius:12px;border:1px solid #DCD8D0;background:#fff;font-size:13px;line-height:1.5" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics&#10;друга адреса…&#10;третя адреса…"></textarea>
+    <p class="hint">Де її взяти: Google Календар → Налаштування (шестерня) → зліва вибери свій календар → «Інтеграція календаря» → «Секретна адреса у форматі iCal» → скопіювати. Можна додати скільки завгодно календарів, події з усіх показуються разом. Нікому ці адреси не показуй.</p>
     <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sFit" style="width:20px;height:20px"> Вміщати все у вікно без прокрутки</label>
     <div id="sAutoRow" hidden><label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sAuto" style="width:20px;height:20px"> Запускати хаб разом з Windows</label></div>
     <label>Де лежать дані</label>
@@ -741,7 +741,7 @@ function occursOn(e, d) {
 function eventsOn(d) {
   const feed = (icsEvents || []).map((e) => { const st = occursOn(e, d); if (!st) return null;
     const all = e.start.allDay; const en = e.end && !all ? new Date(+st + (+e.end.d - +e.start.d)) : null;
-    return { all, st, en, title: e.title || '(без назви)' }; }).filter(Boolean);
+    return { all, st, en, ci: e.ci, title: e.title || '(без назви)' }; }).filter(Boolean);
   const pend = (D.pending || []).filter((p) => sameDay(new Date(p.st), d))
     .filter((p) => !feed.some((f) => f.title === p.title && Math.abs(+f.st - p.st) < 6e4 * (p.all ? 1440 : 1)))
     .map((p) => ({ all: p.all, st: new Date(p.st), en: p.en ? new Date(p.en) : null, title: p.title, pending: true }));
@@ -755,16 +755,25 @@ function prunePending() {
 }
 function eventsOnFeedHas(p) { const d = new Date(p.st); return icsEvents.some((e) => { const st = occursOn(e, d); return st && (e.title || '') === p.title && Math.abs(+st - p.st) < 6e4 * (p.all ? 1440 : 1); }); }
 const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+const CAL_C = [['#E6ECFB', '#2F5BD3', '#D6E1FA', '#16306E'], ['#E3F4EA', '#1F9D57', '#CDEBD9', '#0F4D2B'], ['#FCEBDD', '#E06A1B', '#F8D9C2', '#6B2E07'], ['#F1E6FA', '#8B4FD6', '#E4D3F6', '#3E1A6E'], ['#FBE3EA', '#D6336C', '#F6CFDC', '#6B0F2E'], ['#E2F3F5', '#1795A6', '#CBE9EE', '#08464F']];
+const calUrls = () => String(D.settings.cal || '').split(/\s+/).filter((u) => /^https:\/\//.test(u));
+const calC = (e) => CAL_C[(e.ci || 0) % CAL_C.length];
 async function loadIcs(force) {
-  const url = (D.settings.cal || '').trim();
-  if (!APP || !/^https:\/\//.test(url)) { icsEvents = null; return; }
-  if (!force && url === icsUrl && Date.now() - icsAt < 15 * 60e3) return;
-  try { const txt = await inv('fetch_ics', { url }); icsEvents = parseIcs(txt); icsErr = ''; icsAt = Date.now(); icsUrl = url; prunePending(); if ($('#calDlg').open) renderCal(); }
-  catch (e) { icsErr = String(e); }
+  const urls = calUrls(), key = urls.join(' ');
+  if (!APP || !urls.length) { icsEvents = null; return; }
+  if (!force && key === icsUrl && Date.now() - icsAt < 15 * 60e3) return;
+  const res = await Promise.allSettled(urls.map((url) => inv('fetch_ics', { url })));
+  const all = [], errs = [];
+  res.forEach((r, ci) => {
+    if (r.status === 'fulfilled') { try { parseIcs(r.value).forEach((e) => { e.ci = ci; all.push(e); }); } catch (e) { errs.push(`календар ${ci + 1}: ${e}`); } }
+    else errs.push(`календар ${ci + 1}: ${r.reason}`);
+  });
+  if (errs.length < urls.length) { icsEvents = all; icsAt = Date.now(); icsUrl = key; prunePending(); if ($('#calDlg').open) renderCal(); }
+  icsErr = errs.join('; ');
   renderWeek();
 }
 function renderDay(days) {
-  const cal = (D.settings.cal || '').trim();
+  const cal = (D.settings.cal || '').trim().split(/\s+/)[0] || '';
   const box = $('#calBox');
   if (!cal) { box.innerHTML = '<p class="hint">Щоб бачити тут свій розклад, встав адресу Google Календаря в <button class="ghost" data-act="settings">Налаштуваннях</button>.</p>'; return; }
   if (/^https:\/\//.test(cal) && APP) {
@@ -772,7 +781,7 @@ function renderDay(days) {
     if (!icsEvents) { box.innerHTML = '<p class="hint">Завантажую календар…</p>'; return; }
     days.forEach((d) => { if (eventsOn(d).length) { const b = $(`[data-day="${d.getTime()}"]`); if (b) b.insertAdjacentHTML('beforeend', '<span style="width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6"></span>'); } });
     const ev = eventsOn(day);
-    box.innerHTML = ev.length ? ev.map((e) => `<div style="display:flex;gap:10px;align-items:stretch"><span style="width:46px;flex:none;font-size:13px;font-weight:600;color:var(--mute);padding-top:8px">${e.all ? 'день' : hm(e.st)}</span><div style="flex:1;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:10px;background:#E6ECFB;box-shadow:inset 4px 0 0 var(--blue)"><span style="font-size:14px;font-weight:600">${esc(e.title)}</span>${e.en ? `<span style="font-size:12px;color:#4A4741">до ${hm(e.en)}</span>` : ''}</div></div>`).join('')
+    box.innerHTML = ev.length ? ev.map((e) => `<div style="display:flex;gap:10px;align-items:stretch"><span style="width:46px;flex:none;font-size:13px;font-weight:600;color:var(--mute);padding-top:8px">${e.all ? 'день' : hm(e.st)}</span><div style="flex:1;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:10px;background:${calC(e)[0]};box-shadow:inset 4px 0 0 ${calC(e)[1]}"><span style="font-size:14px;font-weight:600">${esc(e.title)}</span>${e.en ? `<span style="font-size:12px;color:#4A4741">до ${hm(e.en)}</span>` : ''}</div></div>`).join('')
       : '<p class="hint">Нічого не заплановано.</p>';
     return;
   }
@@ -805,11 +814,10 @@ function renderCal() {
   const MONN = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
   const a = days[0], b = days[N - 1];
   $('#cTitle').textContent = N === 1 ? `${a.getDate()} ${MON[a.getMonth()]} ${a.getFullYear()}, ${DFULL[a.getDay()]}` : a.getMonth() === b.getMonth() ? `${MONN[a.getMonth()]} ${a.getFullYear()}` : `${MONN[a.getMonth()].slice(0,3)} – ${MONN[b.getMonth()].slice(0,3)} ${b.getFullYear()}`;
-  const url = (D.settings.cal || '').trim();
-  $('#cNote').textContent = !APP ? 'Події видно лише в програмі' : !/^https:/.test(url) ? 'Підключи календар у Налаштуваннях' : icsErr && !icsEvents ? 'Не вдалося завантажити календар' : '';
+  $('#cNote').textContent = !APP ? 'Події видно лише в програмі' : !calUrls().length ? 'Підключи календар у Налаштуваннях' : icsErr && !icsEvents ? 'Не вдалося завантажити календар' : icsErr ? 'Не вдалося завантажити: ' + icsErr.replace(/:[^;]*/g, '') : '';
   $('#cHead').innerHTML = '<div></div>' + days.map((d) => `<div class="cd ${+d === +t ? 'today' : ''}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('');
   const per = days.map((d) => eventsOn(d));
-  $('#cAll').innerHTML = '<div class="hint" style="font-size:10.5px;padding:4px 6px 0 0;text-align:right">весь<br>день</div>' + per.map((evs) => `<div class="ad">${evs.filter((e) => e.all).map((e) => `<div class="cad" title="${esc(e.title)}" ${e.pending ? 'style="opacity:.6"' : ''}>${esc(e.title)}</div>`).join('')}</div>`).join('');
+  $('#cAll').innerHTML = '<div class="hint" style="font-size:10.5px;padding:4px 6px 0 0;text-align:right">весь<br>день</div>' + per.map((evs) => `<div class="ad">${evs.filter((e) => e.all).map((e) => `<div class="cad" title="${esc(e.title)}" style="background:${calC(e)[1]};${e.pending ? 'opacity:.6' : ''}">${esc(e.title)}</div>`).join('')}</div>`).join('');
   const times = [...Array(24)].map((_, h) => `<div>${h ? `<span>${String(h).padStart(2, '0')}:00</span>` : ''}</div>`).join('');
   const cols = days.map((d, di) => {
     const evs = layoutDay(per[di].filter((e) => !e.all).map((e) => ({ ...e, en: e.en || new Date(+e.st + 36e5) })));
@@ -819,7 +827,7 @@ function renderCal() {
       const endH = sameDay(e.en, e.st) ? e.en.getHours() + e.en.getMinutes() / 60 : 24;
       const h = Math.max(20, (endH - (e.st.getHours() + e.st.getMinutes() / 60)) * HOUR - 2);
       const w = 100 / e.n;
-      return `<div class="cev ${e.pending ? 'pend' : ''}" style="top:${top}px;height:${h}px;left:calc(${e.col * w}% + 2px);width:calc(${w}% - 6px);right:auto" title="${esc(e.title)} · ${hm(e.st)}–${hm(e.en)}${e.pending ? ' · очікує синхронізації' : ''}"><b>${esc(e.title)}</b>${h > 30 ? `<span>${hm(e.st)} – ${hm(e.en)}</span>` : ''}</div>`;
+      return `<div class="cev ${e.pending ? 'pend' : ''}" style="${e.pending ? '' : `background:${calC(e)[2]};color:${calC(e)[3]};box-shadow:inset 3px 0 0 ${calC(e)[1]};`}top:${top}px;height:${h}px;left:calc(${e.col * w}% + 2px);width:calc(${w}% - 6px);right:auto" title="${esc(e.title)} · ${hm(e.st)}–${hm(e.en)}${e.pending ? ' · очікує синхронізації' : ''}"><b>${esc(e.title)}</b>${h > 30 ? `<span>${hm(e.st)} – ${hm(e.en)}</span>` : ''}</div>`;
     }).join('')}</div>`;
   }).join('');
   $('#cBody').innerHTML = `<div class="cgrid" style="grid-template-columns:56px repeat(${N},minmax(0,1fr))"><div class="ctimes">${times}</div>${cols}</div>`;
@@ -1081,7 +1089,7 @@ $('#settings').addEventListener('close', () => {
   if ($('#settings').returnValue !== 'ok') return;
   const cityV = $('#sCity').value.trim();
   if (pickedPlace) D.settings.place = pickedPlace; else if (!D.settings.place || D.settings.place.name !== cityV) D.settings.place = null;
-  D.settings.city = cityV; D.settings.cal = $('#sCal').value.trim(); D.settings.noFit = !$('#sFit').checked; refit();
+  D.settings.city = cityV; D.settings.cal = $('#sCal').value.split(/\s+/).map((x) => x.trim()).filter(Boolean).join('\n'); D.settings.noFit = !$('#sFit').checked; refit();
   save(); renderWeek(); loadWeather(); loadIcs(true);
   if (APP) inv($('#sAuto').checked ? 'plugin:autostart|enable' : 'plugin:autostart|disable').catch(() => {});
 });
