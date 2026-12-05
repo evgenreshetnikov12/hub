@@ -80,6 +80,11 @@ aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px
 .stks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 .stk{position:relative;min-height:130px;padding:14px;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .stk .tx{white-space:pre-wrap;line-height:1.4;outline:none;min-height:40px}
+.stk .tx mark{background:#FFE14D;color:inherit;border-radius:2px;padding:0 1px}
+.stk .tx s{opacity:.7}
+#fmtBar{position:absolute;z-index:50;display:flex;gap:2px;background:var(--ink);border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#fmtBar button{min-width:40px;height:32px;border-radius:7px;color:#fff;font-size:14px;padding:0 8px}
+#fmtBar button:hover{background:rgba(255,255,255,.15)}
 .stk .ft{display:flex;align-items:center;justify-content:space-between}
 .stk .sw{display:flex;gap:4px}
 .stk .sw button{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(0,0,0,.2)}
@@ -214,7 +219,31 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 <script>
 (() => {
 const KEY = 'hub-data-v1', FILE = 'hub-data.json';
-const STK = ['#FFE58A','#FFC9D6','#BDEBCF','#C7DBFF'];
+const STK = ['#FFE58A','#FFC9D6','#BDEBCF','#C7DBFF','#FFFFFF'];
+const MARK = '#FFE14D';
+// Стікери зберігають простий HTML: лише закреслення, маркер, жирний/курсив і переноси рядків
+function cleanHtml(html) {
+  const box = document.createElement('div'); box.innerHTML = html;
+  const OK = { S: 's', STRIKE: 's', DEL: 's', MARK: 'mark', B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', BR: 'br', DIV: 'div', P: 'div' };
+  const walk = (node) => {
+    let out = '';
+    node.childNodes.forEach((n) => {
+      if (n.nodeType === 3) { out += esc(n.textContent); return; }
+      if (n.nodeType !== 1) return;
+      const inner = walk(n); let tag = OK[n.tagName];
+      if (n.tagName === 'SPAN' || n.tagName === 'FONT') {
+        const st = n.getAttribute('style') || '';
+        if (/background(-color)?\s*:/i.test(st) && !/transparent|rgba\(0,\s*0,\s*0,\s*0\)/i.test(st)) tag = 'mark';
+        else if (/line-through/i.test(st)) tag = 's';
+      }
+      if (!tag) { out += inner; return; }
+      out += tag === 'br' ? '<br>' : `<${tag}>${inner}</${tag}>`;
+    });
+    return out;
+  };
+  return walk(box);
+}
+const stkHtml = (k) => k.html != null ? cleanHtml(k.html) : esc(k.text);
 const uid = () => Math.random().toString(36).slice(2, 9);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -372,8 +401,8 @@ function renderMain() {
 }
 function renderStickers() {
   $('#stickers').innerHTML = D.stickers.map((k, i) => `
-    <div class="stk" data-id="${k.id}" style="background:${STK[k.c % 4]};transform:rotate(${((i % 3) - 1) * 1.1}deg)">
-      <div class="tx" contenteditable="plaintext-only" data-edit="stk">${esc(k.text)}</div>
+    <div class="stk" data-id="${k.id}" style="background:${STK[k.c % STK.length]};transform:rotate(${((i % 3) - 1) * 1.1}deg)">
+      <div class="tx" contenteditable="true" data-edit="stk">${stkHtml(k)}</div>
       <div class="ft"><span class="sw">${STK.map((c, ci) => `<button data-act="col" data-c="${ci}" aria-label="Колір ${ci + 1}" style="background:${c}"></button>`).join('')}</span>${xBtn('delStk', 'Зняти стікер')}</div>
     </div>`).join('') || '<p class="hint">Тут будуть твої стікери.</p>';
 }
@@ -618,11 +647,48 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('focusout', (e) => {
   const el = e.target.closest('[data-edit]'); if (!el) return;
+  if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#fmtBar')) return;
   const id = el.closest('[data-id]').dataset.id, k = el.dataset.edit, v = el.innerText.trim(), s = cur();
+  if (k === 'stk') { saveStk(el); return; }
   const list = k === 'task' ? s.tasks : k === 'note' ? s.notes : D.stickers;
   const it = list.find((x) => x.id === id); if (!it || it.text === v) return;
   if (!v) { list.splice(list.indexOf(it), 1); save(); render(); return; }
   it.text = v; save(); if (k === 'task') renderSpheres();
+});
+function saveStk(el) {
+  const it = D.stickers.find((x) => x.id === el.closest('[data-id]').dataset.id); if (!it) return;
+  if (!el.innerText.trim()) { D.stickers.splice(D.stickers.indexOf(it), 1); save(); renderStickers(); return; }
+  const h = cleanHtml(el.innerHTML); if (h === stkHtml(it)) return;
+  it.html = h; it.text = el.innerText.trim(); save();
+}
+/* ---------- панелька форматування для стікерів ---------- */
+const bar = document.createElement('div'); bar.id = 'fmtBar'; bar.hidden = true;
+bar.innerHTML = '<button data-fmt="strike" aria-label="Закреслити" title="Закреслити (Ctrl+Shift+X)"><s>abc</s></button><button data-fmt="mark" aria-label="Маркер" title="Маркер (Ctrl+Shift+H)"><span style="background:' + MARK + ';padding:0 3px">abc</span></button><button data-fmt="clear" aria-label="Прибрати форматування" title="Прибрати форматування">✕</button>';
+document.body.appendChild(bar);
+const selInStk = () => { const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed) return null; const n = sel.anchorNode; const el = (n.nodeType === 1 ? n : n.parentElement).closest('[data-edit="stk"]'); return el; };
+document.addEventListener('selectionchange', () => {
+  const el = selInStk(); if (!el) { bar.hidden = true; return; }
+  const r = getSelection().getRangeAt(0).getBoundingClientRect();
+  bar.hidden = false; bar.style.left = Math.max(8, r.left + r.width / 2 - bar.offsetWidth / 2) + 'px'; bar.style.top = (r.top + scrollY - bar.offsetHeight - 8) + 'px';
+});
+function fmt(kind) {
+  const el = selInStk(); if (!el) return;
+  document.execCommand('styleWithCSS', false, false);
+  if (kind === 'strike') document.execCommand('strikeThrough');
+  else if (kind === 'mark') {
+    const r = getSelection().getRangeAt(0);
+    const marks = [...el.querySelectorAll('mark, span[style*="background"]')].filter((m) => r.intersectsNode(m));
+    if (marks.length) marks.forEach((m) => m.replaceWith(...m.childNodes));
+    else { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, MARK); }
+  }
+  else document.execCommand('removeFormat');
+  saveStk(el);
+}
+bar.addEventListener('mousedown', (e) => { e.preventDefault(); const b = e.target.closest('[data-fmt]'); if (b) fmt(b.dataset.fmt); });
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey && e.shiftKey) || !selInStk()) return;
+  if (e.code === 'KeyX') { e.preventDefault(); fmt('strike'); }
+  if (e.code === 'KeyH') { e.preventDefault(); fmt('mark'); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.closest('[data-edit="task"]')) { e.preventDefault(); e.target.blur(); } });
 $('#stkForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#stkIn').value.trim(); if (!v) return; D.stickers.unshift({ id: uid(), text: v, c: D.stickers.length % 4 }); $('#stkIn').value = ''; save(); renderStickers(); });
