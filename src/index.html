@@ -163,6 +163,12 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.trashbtn{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:#6B5A36;text-transform:none;letter-spacing:0;font-size:13px}
+.trashbtn span:empty{display:none}.trashbtn span{background:rgba(255,255,255,.7);border-radius:99px;padding:1px 7px;font-size:11.5px}
+.trow{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px}
+.trow .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trow .tt b{font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:#3D3A35}
+.trow .tt span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trow .tt small{font-size:11.5px;color:#6B675F}
+.trow button{flex:none}
 .lnkbar{display:flex;align-items:center;gap:8px;width:100%;height:100%;min-height:52px;padding:8px 14px;border-radius:22px;text-align:left;color:#3D3A35}
 .lnkbar b{font-size:12.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;white-space:nowrap}
 .lnkbar .cnt{font-size:12px;font-weight:700;background:#fff;border-radius:99px;padding:2px 8px}
@@ -261,7 +267,7 @@ html.mono,html.mono body{height:100%;overflow:hidden}
 
   <div class="row bot">
     <section class="zone z-stk" style="flex:999 1 520px;min-width:0">
-      <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2z"/><path d="M15 21v-6h6"/></svg>Швидкі думки</div>
+      <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2z"/><path d="M15 21v-6h6"/></svg>Швидкі думки<button type="button" class="ghost trashbtn" id="openTrash" title="Кошик: тут лежать зняті стікери"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Кошик <span id="trashCount"></span></button></div>
       <form class="add" id="stkForm" style="width:100%;max-width:560px;align-self:center">
         <label for="stkIn" style="position:absolute;left:-9999px">Нова думка</label>
         <input id="stkIn" placeholder="Записати думку і натиснути Enter…" autocomplete="off" style="height:46px;box-shadow:var(--sh)">
@@ -310,6 +316,16 @@ html.mono,html.mono body{height:100%;overflow:hidden}
       </form>
       <div id="ulPick" class="pickrow" hidden><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
   </div>
+</dialog>
+<dialog id="trashDlg" style="max-width:520px">
+  <div class="ch" style="margin-bottom:6px"><h2 style="margin:0;display:flex;align-items:center;gap:8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Кошик стікерів</h2><button type="button" class="ghost" id="closeTrash">Закрити</button></div>
+  <p class="hint" style="margin:0 0 10px">Зняті стікери лежать тут 30 днів. Їх можна повернути на дошку.</p>
+  <div id="trashList" style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto"></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="ghost" id="emptyTrash" style="color:#B3261E">Очистити кошик</button></div>
+</dialog>
+<dialog id="askDlg" style="max-width:380px">
+  <p id="askText" style="margin:0 0 16px;font-size:15px;line-height:1.45"></p>
+  <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="pill" id="askNo" style="box-shadow:none;background:var(--soft)">Скасувати</button><button type="button" class="pill" id="askYes" style="box-shadow:none;background:#B3261E;color:#fff">Видалити</button></div>
 </dialog>
 <dialog id="wxDlg" style="max-width:560px">
   <form method="dialog">
@@ -523,6 +539,38 @@ $('#updBtn').onclick = async () => {
   catch (e) { $('#updText').textContent = 'Не вдалося оновитися: ' + e; $('#updBtn').disabled = false; }
 };
 function alertBox(t) { setState(t, true); }
+function askConfirm(text, yes) {
+  return new Promise((res) => {
+    const d = $('#askDlg'); $('#askText').textContent = text; $('#askYes').textContent = yes || 'Видалити';
+    const done = (v) => { d.close(); $('#askYes').onclick = $('#askNo').onclick = null; d.onclose = null; res(v); };
+    $('#askYes').onclick = () => done(true); $('#askNo').onclick = () => done(false); d.onclose = () => res(false);
+    d.showModal(); $('#askNo').focus();
+  });
+}
+const plain = (k) => { const t = document.createElement('div'); t.innerHTML = (k.html != null ? cleanHtml(k.html) : esc(k.text || '')).replace(/<br>|<\/div>/g, ' '); return t.textContent.trim(); };
+function trashStk(id) {
+  const k = D.stickers.find((x) => x.id === id); if (!k) return;
+  D.stickers = D.stickers.filter((x) => x.id !== id);
+  (D.trash = D.trash || []).unshift({ ...k, deletedAt: Date.now() });
+}
+function renderTrash() {
+  D.trash = (D.trash || []).filter((k) => Date.now() - k.deletedAt < 30 * 864e5);
+  $('#trashCount').textContent = D.trash.length || '';
+  if (!$('#trashDlg').open) return;
+  $('#trashList').innerHTML = D.trash.map((k) => `<div class="trow" data-tid="${k.id}" style="background:${STK[k.c % STK.length]}">
+    <div class="tt">${k.title ? `<b>${esc(k.title)}</b>` : ''}<span>${esc(plain(k)) || '—'}</span><small>знято ${new Date(k.deletedAt).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div>
+    <button type="button" class="ghost" data-tr="back">Повернути</button>${xBtn('trDel', 'Видалити назавжди')}</div>`).join('') || '<p class="hint">Кошик порожній.</p>';
+  $('#emptyTrash').hidden = !D.trash.length;
+}
+$('#openTrash').addEventListener('click', () => { $('#trashDlg').showModal(); renderTrash(); });
+$('#closeTrash').addEventListener('click', () => $('#trashDlg').close());
+$('#trashList').addEventListener('click', async (e) => {
+  const row = e.target.closest('[data-tid]'); if (!row) return; e.stopPropagation();
+  const k = D.trash.find((x) => x.id === row.dataset.tid); if (!k) return;
+  if (e.target.closest('[data-tr="back"]')) { D.trash = D.trash.filter((x) => x !== k); const { deletedAt, ...st } = k; st.z = topZ() + 1; D.stickers.push(st); save(); renderStickers(); renderTrash(); }
+  else if (e.target.closest('[data-act="trDel"]')) { if (await askConfirm('Видалити цей стікер назавжди? Повернути його вже не вийде.')) { D.trash = D.trash.filter((x) => x !== k); save(); renderTrash(); } }
+}, true);
+$('#emptyTrash').addEventListener('click', async () => { if (await askConfirm(`Видалити назавжди всі стікери з кошика (${D.trash.length})?`, 'Очистити')) { D.trash = []; save(); renderTrash(); } });
 
 /* ---------- малювання ---------- */
 const xBtn = (act, label) => `<button class="x" data-act="${act}" aria-label="${label}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
@@ -890,7 +938,7 @@ $('#evDlg').addEventListener('close', () => {
   if (APP) inv('plugin:opener|open_url', { url }).catch(() => {}); else window.open(url, '_blank');
 });
 
-function render() { renderSpheres(); renderMain(); renderStickers(); renderLinks(); renderWeek(); }
+function render() { renderSpheres(); renderMain(); renderStickers(); renderLinks(); renderWeek(); renderTrash(); }
 
 /* ---------- погода (Open-Meteo, без ключа) ---------- */
 const WMO = (c) => c === 0 ? 'Ясно' : c <= 2 ? 'Мінлива хмарність' : c === 3 ? 'Хмарно' : c <= 48 ? 'Туман' : c <= 57 ? 'Мряка' : c <= 67 ? 'Дощ' : c <= 77 ? 'Сніг' : c <= 82 ? 'Злива' : c <= 86 ? 'Снігопад' : 'Гроза';
@@ -994,10 +1042,10 @@ document.addEventListener('click', (e) => {
   if (act === 'kPrev' || act === 'kNext') { const t = s.tasks.find((x) => x.id === id); const i = COLS.findIndex((c) => c[0] === tStatus(t)); setStatus(t, COLS[i + (act === 'kNext' ? 1 : -1)][0]); }
   if (act === 'delTask') s.tasks = s.tasks.filter((x) => x.id !== id);
   if (act === 'clearDone') s.tasks = s.tasks.filter((x) => tStatus(x) !== 'done');
-  if (act === 'delNote') s.notes = s.notes.filter((x) => x.id !== id);
+  if (act === 'delNote') { const n = s.notes.find((x) => x.id === id); const t = (n && n.text || '').trim(); askConfirm(`Видалити нотатку${t ? ` «${t.length > 60 ? t.slice(0, 60) + '…' : t}»` : ''}?`).then((ok) => { if (!ok) return; s.notes = s.notes.filter((x) => x.id !== id); save(); renderMain(); }); return; }
   if (act === 'delLink') s.links = s.links.filter((x) => x.id !== id);
   if (act === 'mvLink') { const l = s.links.find((x) => x.id === id); l.kind = (l.kind || 'work') === 'work' ? 'idea' : 'work'; }
-  if (act === 'delStk') D.stickers = D.stickers.filter((x) => x.id !== id);
+  if (act === 'delStk') { trashStk(id); renderTrash(); }
   if (act === 'stkTitle') { editTitle = id; renderStickers(); const i = $('.stitle-in'); if (i) { i.focus(); i.select(); } return; }
   if (act === 'zUp') D.stickers.find((x) => x.id === id).z = topZ() + 1;
   if (act === 'zDown') { const lo = D.stickers.reduce((m, k) => Math.min(m, k.z || 1), Infinity); D.stickers.forEach((k) => { k.z = (k.z || 1) + 1; }); D.stickers.find((x) => x.id === id).z = Math.max(1, lo); }
