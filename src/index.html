@@ -163,6 +163,15 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.etitle{font-size:20px!important;font-weight:600;height:46px!important;border:0!important;border-bottom:2px solid #E6E3DC!important;border-radius:0!important;padding:0 4px!important;margin-bottom:6px}
+.etitle:focus{outline:none;border-bottom-color:var(--blue)!important}
+.erow{display:flex;gap:10px;align-items:flex-start;margin-top:10px}.eic{width:22px;flex:none;text-align:center;font-size:15px;padding-top:9px;filter:grayscale(1);opacity:.65}
+#evDlg input[type=date],#evDlg input[type=time]{height:38px}#evDlg textarea{border:1px solid #D6D2CA;border-radius:10px;padding:8px 12px;font:inherit;resize:vertical;min-height:40px}
+.esel{height:38px;border:1px solid #D6D2CA;border-radius:10px;padding:0 8px;background:#fff;font:inherit;font-size:14px}
+.echk{display:flex!important;align-items:center;gap:8px;margin:0!important;color:var(--ink)!important;font-weight:500!important;font-size:14px!important}.echk input{width:18px;height:18px}
+.erem{display:flex;gap:6px;align-items:center}.erem select{flex:1}
+.ecols{display:flex;gap:5px;flex-wrap:wrap}.ecols button{width:20px;height:20px;border-radius:50%;padding:0;border:2px solid transparent;box-shadow:inset 0 0 0 2px #fff}.ecols button.on{border-color:var(--ink)}
+.evline{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:8px;word-break:break-word}.evline .eic{padding-top:0}
 .gacc{background:#fff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
 .gah{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.gah b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gcl{display:flex!important;align-items:center;gap:8px;margin:0!important;color:var(--ink)!important;font-weight:500!important;font-size:14px!important}.gcl input{width:18px;height:18px;flex:none}
@@ -402,22 +411,26 @@ html.mono,html.mono body{height:100%;overflow:hidden}
 
 <dialog id="evView" style="max-width:380px">
   <div style="display:flex;gap:12px;align-items:flex-start"><span id="evvC" style="width:14px;height:14px;border-radius:4px;flex:none;margin-top:5px"></span><div style="flex:1;min-width:0"><h2 id="evvT" style="margin:0 0 4px;word-break:break-word"></h2><div id="evvW" class="hint" style="font-size:14px"></div><div id="evvK" class="hint" style="margin-top:2px"></div></div></div>
+  <div id="evvInfo"></div>
   <p id="evvN" class="hint" style="margin:12px 0 0"></p>
-  <div class="dbtn" style="margin-top:16px;flex-wrap:wrap"><a id="evvL" class="ghost" target="_blank" rel="noopener" style="margin-right:auto;align-self:center">Відкрити в Google ↗</a><button type="button" id="evvX">Закрити</button><button type="button" id="evvD" style="background:#B3261E;color:#fff">Видалити</button></div>
+  <div class="dbtn" style="margin-top:16px;flex-wrap:wrap"><a id="evvL" class="ghost" target="_blank" rel="noopener" style="margin-right:auto;align-self:center">Відкрити в Google ↗</a><button type="button" id="evvX">Закрити</button><button type="button" id="evvE">Редагувати</button><button type="button" id="evvD" style="background:#B3261E;color:#fff">Видалити</button></div>
 </dialog>
-<dialog id="evDlg">
+<dialog id="evDlg" style="max-width:520px">
   <form method="dialog" id="evForm">
-    <h2>Нова подія</h2>
-    <label for="eTitle">Назва</label><input id="eTitle" required placeholder="Наприклад: Зустріч з Іллею">
-    <label for="eDate">Дата</label><input id="eDate" type="date" required>
-    <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;margin-top:12px"><input type="checkbox" id="eAll" style="width:20px;height:20px"> Увесь день</label>
-    <div id="eTimes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div><label for="eStart">Початок</label><input id="eStart" type="time"></div>
-      <div><label for="eEnd">Кінець</label><input id="eEnd" type="time"></div>
-    </div>
-    <label for="eDesc">Опис (необовʼязково)</label><input id="eDesc">
-    <p class="hint" id="eHint" style="margin-top:12px">Відкриється Google Календар із заповненою подією, там натисни «Зберегти». У хабі подія з'явиться одразу (з пунктирною рамкою, поки Google її не підтягне).</p>
-    <div class="dbtn"><button value="cancel" formnovalidate>Скасувати</button><button value="ok" class="pri" id="eOk">Додати в Google Календар</button></div>
+    <h2 id="eHead">Нова подія</h2>
+    <input id="eTitle" required placeholder="Додай назву" class="etitle" autocomplete="off">
+    <div class="erow"><span class="eic">🕑</span><div style="flex:1;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="eDate" type="date" required style="flex:1 1 150px"><span id="eTimes" style="display:flex;gap:6px;align-items:center;flex:1 1 200px"><input id="eStart" type="time"><span>–</span><input id="eEnd" type="time"></span></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><label class="echk"><input type="checkbox" id="eAll"> Увесь день</label>
+        <select id="eRep" class="esel"><option value="">Не повторюється</option><option value="DAILY">Щодня</option><option value="WEEKLY">Щотижня</option><option value="WEEKDAYS">Щобудня (пн–пт)</option><option value="MONTHLY">Щомісяця</option><option value="YEARLY">Щороку</option></select></div>
+      <span class="hint" id="eRepNote" hidden>Це один раз повторюваної події: зміни стосуються лише його.</span>
+    </div></div>
+    <div class="erow eg"><span class="eic">🔔</span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div id="eRems" style="display:flex;flex-direction:column;gap:6px"></div><button type="button" class="ghost" id="eRemAdd" style="align-self:flex-start">+ Додати нагадування</button></div></div>
+    <div class="erow eg"><span class="eic">📍</span><input id="eLoc" placeholder="Місце або посилання на дзвінок" autocomplete="off" style="flex:1"></div>
+    <div class="erow"><span class="eic">☰</span><textarea id="eDesc" rows="2" placeholder="Опис" style="flex:1"></textarea></div>
+    <div class="erow eg"><span class="eic">📅</span><div style="flex:1;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="eCal" class="esel" style="flex:1 1 180px"></select><div id="eColors" class="ecols"></div></div></div>
+    <p class="hint" id="eHint" style="margin-top:12px">Відкриється Google Календар із заповненою подією, там натисни «Зберегти».</p>
+    <div class="dbtn"><button value="cancel" formnovalidate>Скасувати</button><button value="ok" class="pri" id="eOk">Зберегти</button></div>
   </form>
 </dialog>
 
@@ -948,7 +961,7 @@ function occursOn(e, d) {
 function eventsOn(d) {
   const feed = (icsEvents || []).map((e) => { const st = occursOn(e, d); if (!st) return null;
     const all = e.start.allDay; const en = e.end && !all ? new Date(+st + (+e.end.d - +e.start.d)) : null;
-    return { all, st, en, ci: e.ci, g: e.g, title: e.title || '(без назви)' }; }).filter(Boolean);
+    return { all, st, en, ci: e.ci, gc: e.gc, g: e.g, title: e.title || '(без назви)' }; }).filter(Boolean);
   // одна й та сама подія може прийти з двох джерел (адреса iCal + Google напряму, або запрошення в двох календарях) — показуємо один раз
   const seen = new Set();
   const uniq = feed.filter((f) => { const k = f.title.trim().toLowerCase() + '|' + +f.st + '|' + (f.en ? +f.en : '') + '|' + f.all; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -968,7 +981,8 @@ function eventsOnFeedHas(p) { const d = new Date(p.st); return icsEvents.some((e
 const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 const CAL_C = [['#E6ECFB', '#2F5BD3', '#D6E1FA', '#16306E'], ['#E3F4EA', '#1F9D57', '#CDEBD9', '#0F4D2B'], ['#FCEBDD', '#E06A1B', '#F8D9C2', '#6B2E07'], ['#F1E6FA', '#8B4FD6', '#E4D3F6', '#3E1A6E'], ['#FBE3EA', '#D6336C', '#F6CFDC', '#6B0F2E'], ['#E2F3F5', '#1795A6', '#CBE9EE', '#08464F']];
 const calUrls = () => String(D.settings.cal || '').split(/\s+/).filter((u) => /^https:\/\//.test(u));
-const calC = (e) => CAL_C[(e.ci || 0) % CAL_C.length];
+const GCOL = { 1: '#7986CB', 2: '#33B679', 3: '#8E24AA', 4: '#E67C73', 5: '#F6BF26', 6: '#F4511E', 7: '#039BE5', 8: '#616161', 9: '#3F51B5', 10: '#0B8043', 11: '#D50000' };
+const calC = (e) => e.gc ? [e.gc + '24', e.gc, e.gc + '3D', '#1E1C19'] : CAL_C[(e.ci || 0) % CAL_C.length];
 async function loadIcs(force) {
   const urls = calUrls(), gl = gOn ? (D.settings.gcals || []).filter((c) => c.on && gAccs.includes(c.acc)) : [], key = urls.join(' ') + '|' + gl.map((c) => c.acc + c.id).join(' ');
   if (!APP || (!urls.length && !gl.length)) { icsEvents = gOn ? [] : null; if (gOn) renderWeek(); return; }
@@ -981,7 +995,7 @@ async function loadIcs(force) {
   ]);
   const all = [], errs = [];
   gres.forEach((r, ci) => {
-    if (r.status === 'fulfilled') { try { (JSON.parse(r.value).items || []).forEach((it) => { if (it.status === 'cancelled' || !it.start) return; all.push({ uid: it.id, title: it.summary || '', start: gd(it.start), end: it.end ? gd(it.end) : null, ex: [], rrule: null, ci, g: { acc: gl[ci].acc, cal: gl[ci].id, id: it.id, link: it.htmlLink, rec: !!it.recurringEventId, cname: gl[ci].name } }); }); } catch (e) { errs.push(`${gl[ci].name}: ${e}`); } }
+    if (r.status === 'fulfilled') { try { (JSON.parse(r.value).items || []).forEach((it) => { if (it.status === 'cancelled' || !it.start) return; all.push({ uid: it.id, title: it.summary || '', start: gd(it.start), end: it.end ? gd(it.end) : null, ex: [], rrule: null, ci, gc: GCOL[it.colorId] || null, g: { acc: gl[ci].acc, cal: gl[ci].id, id: it.id, link: it.htmlLink, rec: !!it.recurringEventId, cname: gl[ci].name, raw: it } }); }); } catch (e) { errs.push(`${gl[ci].name}: ${e}`); } }
     else { if (String(r.reason) === 'relogin') gNeedLogin(gl[ci].acc); errs.push(`${gl[ci].name}: ${r.reason}`); }
   });
   res.forEach((r, i) => {
@@ -1080,12 +1094,17 @@ document.addEventListener('click', (e) => {
   $('#evvK').textContent = ev.pending ? 'Чекає, поки Google її підтягне' : ev.g ? `${ev.g.cname}${gAccs.length > 1 ? ' · ' + gName(ev.g.acc) : ''}` : 'Календар з адреси iCal';
   const cal = ev.g && (D.settings.gcals || []).find((c) => c.acc === ev.g.acc && c.id === ev.g.cal);
   const canDel = ev.pending || (ev.g && cal && cal.write);
-  $('#evvD').hidden = !canDel;
+  $('#evvD').hidden = !canDel; $('#evvE').hidden = !(ev.g && cal && cal.write);
+  const r = (ev.g && ev.g.raw) || {}, esa = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  const rems = r.reminders ? (r.reminders.useDefault ? 'Нагадування як зазвичай у календарі' : (r.reminders.overrides || []).map((o) => remTxt(o.minutes)).join(', ') || 'Без нагадувань') : '';
+  $('#evvInfo').innerHTML = [r.location && `<div class="evline"><span class="eic">📍</span><span>${esa(r.location)}</span></div>`, r.hangoutLink && `<div class="evline"><span class="eic">🎥</span><a href="${esc(r.hangoutLink)}" target="_blank" rel="noopener">Приєднатися до Google Meet</a></div>`, r.description && `<div class="evline"><span class="eic">☰</span><span style="white-space:pre-wrap">${esa(r.description.replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, ''))}</span></div>`, rems && `<div class="evline"><span class="eic">🔔</span><span>${esc(rems)}</span></div>`, r.recurringEventId && '<div class="evline"><span class="eic">↻</span><span>Повторювана подія</span></div>'].filter(Boolean).join('');
+  $('#evvN').textContent = '';
   $('#evvN').textContent = canDel ? (ev.g && ev.g.rec ? 'Це повторювана подія: видалиться лише цей раз.' : '') : ev.g ? 'Цей календар лише для перегляду, видаляти з нього не можна.' : 'Події з адрес iCal хаб лише показує. Щоб видаляти їх з хаба, підключи Google напряму в Налаштуваннях.';
   $('#evvL').hidden = !(ev.g && ev.g.link); if (ev.g && ev.g.link) $('#evvL').href = ev.g.link;
   $('#evView').showModal();
 }, true);
 $('#evvX').onclick = () => $('#evView').close();
+$('#evvE').onclick = () => { const ev = evCur; $('#evView').close(); if (ev) editEv(ev); };
 $('#evView').addEventListener('click', (e) => { if (e.target === $('#evView')) $('#evView').close(); });
 $('#evvD').onclick = async () => {
   const ev = evCur; if (!ev) return;
@@ -1099,15 +1118,56 @@ $('#evvD').onclick = async () => {
   } catch (err) { if (String(err) === 'relogin') gNeedLogin(ev.g.acc); setState('Не вдалося видалити: ' + err, true); }
 };
 const ymdDash = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+let evEdit = null, eColor = '', eRems = null;
+const REM_OPT = [[0, 'У момент початку'], [5, 'За 5 хвилин'], [10, 'За 10 хвилин'], [15, 'За 15 хвилин'], [30, 'За 30 хвилин'], [60, 'За 1 годину'], [120, 'За 2 години'], [1440, 'За 1 день'], [2880, 'За 2 дні'], [10080, 'За тиждень']];
+const remTxt = (m) => (REM_OPT.find((o) => o[0] === m) || [0, `За ${m} хв`])[1];
+function renderRems() {
+  const box = $('#eRems');
+  if (eRems === null) { box.innerHTML = '<span class="hint" style="padding-top:8px">Як зазвичай у цьому календарі <button type="button" class="ghost" id="eRemCustom">змінити</button></span>'; $('#eRemAdd').hidden = true; return; }
+  $('#eRemAdd').hidden = eRems.length >= 5;
+  box.innerHTML = eRems.map((m, i) => `<div class="erem"><select class="esel" data-rem="${i}">${REM_OPT.map(([v, t]) => `<option value="${v}" ${v === m ? 'selected' : ''}>${t}</option>`).join('')}${REM_OPT.some((o) => o[0] === m) ? '' : `<option value="${m}" selected>За ${m} хв</option>`}</select>${xBtn('remDel', 'Прибрати нагадування').replace('data-act="remDel"', `data-remdel="${i}" style="opacity:1"`)}</div>`).join('') || '<span class="hint" style="padding-top:8px">Без нагадувань</span>';
+}
+$('#eRems').addEventListener('click', (e) => { if (e.target.id === 'eRemCustom') { eRems = [10]; renderRems(); } const d = e.target.closest('[data-remdel]'); if (d) { eRems.splice(+d.dataset.remdel, 1); renderRems(); } });
+$('#eRems').addEventListener('change', (e) => { const i = e.target.dataset.rem; if (i != null) eRems[+i] = +e.target.value; });
+$('#eRemAdd').onclick = () => { if (eRems === null) eRems = []; eRems.push(eRems.length ? 60 : 10); renderRems(); };
+function renderColors() {
+  $('#eColors').innerHTML = `<button type="button" data-col="" title="Колір календаря" class="${eColor ? '' : 'on'}" style="background:conic-gradient(#7986CB,#33B679,#F6BF26,#E67C73,#7986CB)"></button>` + Object.entries(GCOL).map(([k, c]) => `<button type="button" data-col="${k}" class="${eColor === k ? 'on' : ''}" style="background:${c}" title="Колір"></button>`).join('');
+}
+$('#eColors').addEventListener('click', (e) => { const b = e.target.closest('[data-col]'); if (!b) return; eColor = b.dataset.col; renderColors(); });
+function evFormMode() {
+  const full = gOn;
+  document.querySelectorAll('#evDlg .eg').forEach((x) => { x.hidden = !full; });
+  $('#eRep').hidden = !!(evEdit && evEdit.g.rec);
+  $('#eRepNote').hidden = !(evEdit && evEdit.g.rec);
+  $('#eHint').hidden = full; $('#eOk').textContent = full ? 'Зберегти' : 'Додати в Google Календар';
+  if (full) {
+    const [da, dc] = evEdit ? [evEdit.g.acc, evEdit.g.cal] : gDefPair();
+    const cs = (D.settings.gcals || []).filter((c) => c.write && gAccs.includes(c.acc));
+    $('#eCal').innerHTML = cs.map((c) => `<option value="${esc(c.acc + '|' + c.id)}" ${c.acc === da && c.id === dc ? 'selected' : ''}>${esc(c.name)}${gAccs.length > 1 ? ' · ' + esc(gName(c.acc)) : ''}</option>`).join('');
+    renderRems(); renderColors();
+  }
+}
 function openEv(d) {
+  evEdit = null; eColor = ''; eRems = null;
   const e = new Date(+d + 36e5);
-  $('#eTitle').value = ''; $('#eDesc').value = ''; $('#eAll').checked = false; $('#eTimes').hidden = false;
+  $('#eHead').textContent = 'Нова подія';
+  $('#eTitle').value = ''; $('#eDesc').value = ''; $('#eLoc').value = ''; $('#eRep').value = ''; $('#eAll').checked = false; $('#eTimes').hidden = false;
   $('#eDate').value = ymdDash(d); $('#eStart').value = hm(d); $('#eEnd').value = hm(e);
-  $('#evDlg').showModal(); $('#eTitle').focus();
+  evFormMode(); $('#evDlg').showModal(); $('#eTitle').focus();
+}
+function editEv(ev) {
+  const r = ev.g.raw || {}; evEdit = ev; eColor = r.colorId || '';
+  eRems = r.reminders && !r.reminders.useDefault ? (r.reminders.overrides || []).map((o) => o.minutes) : null;
+  $('#eHead').textContent = 'Редагувати подію';
+  $('#eTitle').value = ev.title; $('#eDesc').value = r.description || ''; $('#eLoc').value = r.location || ''; $('#eRep').value = '';
+  $('#eAll').checked = !!ev.all; $('#eTimes').hidden = !!ev.all;
+  $('#eDate').value = ymdDash(ev.st); $('#eStart').value = hm(ev.st); $('#eEnd').value = hm(ev.en || new Date(+ev.st + 36e5));
+  evFormMode(); $('#evDlg').showModal(); $('#eTitle').focus();
 }
 $('#eAll').onchange = () => { $('#eTimes').hidden = $('#eAll').checked; };
 $('#eStart').onchange = () => { const [h, m] = $('#eStart').value.split(':').map(Number); const e = new Date(2000, 0, 1, h + 1, m); $('#eEnd').value = hm(e); };
-$('#evDlg').addEventListener('close', () => {
+const gUrl = (cal, rest) => `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events${rest || ''}`;
+$('#evDlg').addEventListener('close', async () => {
   if ($('#evDlg').returnValue !== 'ok') return;
   const title = $('#eTitle').value.trim(); if (!title || !$('#eDate').value) return;
   const [Y, M, Dd] = $('#eDate').value.split('-').map(Number);
@@ -1115,20 +1175,42 @@ $('#evDlg').addEventListener('close', () => {
   let st, en;
   if (all) { st = new Date(Y, M - 1, Dd); en = new Date(Y, M - 1, Dd + 1); }
   else { const [h1, m1] = ($('#eStart').value || '09:00').split(':').map(Number); const [h2, m2] = ($('#eEnd').value || '10:00').split(':').map(Number); st = new Date(Y, M - 1, Dd, h1, m1); en = new Date(Y, M - 1, Dd, h2, m2); if (en <= st) en = new Date(+st + 36e5); }
-  const f = (d) => ymd(d) + (all ? '' : 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '00');
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(st) + '%2F' + f(en) + '&ctz=' + encodeURIComponent(tz) + ($('#eDesc').value.trim() ? '&details=' + encodeURIComponent($('#eDesc').value.trim()) : '');
+  const desc = $('#eDesc').value.trim();
   if (gOn) {
     const tzs = Intl.DateTimeFormat().resolvedOptions().timeZone, iso = (d) => ymd(d).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
     const loc = (d) => iso(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':00';
-    const body = { summary: title, description: $('#eDesc').value.trim() || undefined, start: all ? { date: iso(st) } : { dateTime: loc(st), timeZone: tzs }, end: all ? { date: iso(en) } : { dateTime: loc(en), timeZone: tzs } };
-    const pid = uid(); (D.pending = D.pending || []).push({ id: pid, title, st: +st, en: all ? null : +en, all, created: Date.now() });
-    renderWeek(); if ($('#calDlg').open) renderCal();
-    const [dAcc, dCal] = gDefPair(); inv('google_api', { account: dAcc, method: 'POST', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(dCal)}/events`, body: JSON.stringify(body) })
-      .then(() => { setState('Подію додано в Google Календар'); loadIcs(true); })
-      .catch((err) => { D.pending = D.pending.filter((p) => p.id !== pid); save(); renderWeek(); if ($('#calDlg').open) renderCal(); if (String(err) === 'relogin') gNeedLogin(dAcc); setState('Не вдалося додати подію: ' + err, true); });
+    const body = { summary: title, description: desc, location: $('#eLoc').value.trim(), colorId: eColor || null,
+      start: all ? { date: iso(st), dateTime: null } : { dateTime: loc(st), timeZone: tzs, date: null }, end: all ? { date: iso(en), dateTime: null } : { dateTime: loc(en), timeZone: tzs, date: null },
+      reminders: eRems === null ? { useDefault: true } : { useDefault: false, overrides: [...new Set(eRems)].map((m) => ({ method: 'popup', minutes: m })) } };
+    const rep = $('#eRep').value;
+    if (rep && !evEdit) { const DW = ['SU','MO','TU','WE','TH','FR','SA']; body.recurrence = [rep === 'WEEKDAYS' ? 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : rep === 'WEEKLY' ? 'RRULE:FREQ=WEEKLY;BYDAY=' + DW[st.getDay()] : 'RRULE:FREQ=' + rep]; }
+    const [acc, cal] = ($('#eCal').value || gDefPair().join('|')).split(/\|(.*)/s);
+    try {
+      if (evEdit) {
+        const g = evEdit.g;
+        if (g.acc === acc) {
+          let id = g.id, c0 = g.cal;
+          if (c0 !== cal) { await inv('google_api', { account: acc, method: 'POST', url: gUrl(c0, `/${encodeURIComponent(id)}/move?destination=${encodeURIComponent(cal)}`) }); c0 = cal; }
+          await inv('google_api', { account: acc, method: 'PATCH', url: gUrl(c0, '/' + encodeURIComponent(id)), body: JSON.stringify(body) });
+        } else {
+          await inv('google_api', { account: acc, method: 'POST', url: gUrl(cal), body: JSON.stringify(body, (k, v) => (v === null ? undefined : v)) });
+          await inv('google_api', { account: g.acc, method: 'DELETE', url: gUrl(g.cal, '/' + encodeURIComponent(g.id)) });
+        }
+        setState('Подію змінено');
+      } else {
+        const pid = uid(); (D.pending = D.pending || []).push({ id: pid, title, st: +st, en: all ? null : +en, all, created: Date.now() });
+        renderWeek(); if ($('#calDlg').open) renderCal();
+        try { await inv('google_api', { account: acc, method: 'POST', url: gUrl(cal), body: JSON.stringify(body, (k, v) => (v === null ? undefined : v)) }); }
+        catch (err) { D.pending = D.pending.filter((p) => p.id !== pid); save(); renderWeek(); if ($('#calDlg').open) renderCal(); throw err; }
+        setState('Подію додано в Google Календар');
+      }
+      loadIcs(true);
+    } catch (err) { if (String(err) === 'relogin') gNeedLogin(acc); setState('Не вдалося зберегти подію: ' + err, true); }
     return;
   }
+  const f = (d) => ymd(d) + (all ? '' : 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '00');
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(st) + '%2F' + f(en) + '&ctz=' + encodeURIComponent(tz) + (desc ? '&details=' + encodeURIComponent(desc) : '');
   (D.pending = D.pending || []).push({ id: uid(), title, st: +st, en: all ? null : +en, all, created: Date.now() });
   save(); renderWeek(); if ($('#calDlg').open) renderCal();
   if (APP) inv('plugin:opener|open_url', { url }).catch(() => {}); else window.open(url, '_blank');
