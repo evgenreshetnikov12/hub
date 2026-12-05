@@ -163,6 +163,17 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.firebtn{color:#C9C4BA}.firebtn:hover{color:#FF5A1F}.firebtn.on{color:#FF5A1F;opacity:1!important}
+.kcard.fire,.task.fire{position:relative;overflow:hidden;background:linear-gradient(180deg,#FFF6EC 0%,#FFE7CF 100%)!important;isolation:isolate}
+.kcard.fire::before,.task.fire::before,.kcard.fire::after,.task.fire::after{content:"";position:absolute;left:-22px;right:-22px;bottom:-2px;z-index:-1;pointer-events:none;background-repeat:repeat-x;background-position:0 100%;transform-origin:50% 100%}
+.kcard.fire::before,.task.fire::before{height:78%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40' viewBox='0 0 44 40'%3E%3Cpath d='M0 40 C2 30 6 26 6 18 C10 24 12 26 12 20 C12 12 18 8 20 0 C24 8 30 14 28 24 C32 22 33 18 34 14 C38 20 40 28 44 40 Z' fill='%23FF5A1F'/%3E%3C/svg%3E");background-size:44px 100%;animation:flameA 1.1s ease-in-out infinite alternate}
+.kcard.fire::after,.task.fire::after{height:58%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='30' viewBox='0 0 44 30'%3E%3Cpath d='M4 30 C6 24 8 22 9 16 C12 20 14 22 15 18 C16 12 20 10 22 4 C25 10 28 14 27 21 C30 19 31 16 32 13 C35 18 37 24 40 30 Z' fill='%23FFB020'/%3E%3Cpath d='M12 30 C14 26 16 24 17 20 C19 23 21 22 22 17 C25 21 27 25 30 30 Z' fill='%23FFE45C'/%3E%3C/svg%3E");background-size:44px 100%;background-position:22px 100%;animation:flameB .8s ease-in-out infinite alternate}
+.kcard.fire .tx,.task.fire .tx{font-weight:600;color:#5A1E00;text-shadow:0 0 6px #fff,0 0 2px #fff}
+.kcard.fire .kact,.task.fire .x,.task.fire .chk{position:relative}
+.mono .kcard.fire .kact{opacity:1;background:none}.mono .kcard.fire:not(:hover) .kact .x:not(.firebtn){display:none}
+@keyframes flameA{0%{transform:scaleY(.86) translateX(0)}50%{transform:scaleY(1.04) translateX(3px)}100%{transform:scaleY(.94) translateX(-3px)}}
+@keyframes flameB{0%{transform:scaleY(1.05) translateX(-2px)}100%{transform:scaleY(.82) translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.kcard.fire::before,.kcard.fire::after,.task.fire::before,.task.fire::after{animation:none}}
 .desklist{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow-y:auto;margin-top:6px;border:1px solid #E6E3DC;border-radius:10px;padding:4px}
 .desklist button{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;border-radius:7px;font-size:13.5px}.desklist button:hover{background:var(--soft)}
 .desklist small{color:var(--mute);margin-left:auto;font-size:11px}
@@ -646,14 +657,16 @@ $('#emptyTrash').addEventListener('click', async () => { if (await askConfirm(`�
 /* ---------- малювання ---------- */
 const xBtn = (act, label) => `<button class="x" data-act="${act}" aria-label="${label}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const COLS = [['todo', 'Не почато', '#9A958B'], ['doing', 'В процесі', '#2F5BD3'], ['wait', 'Очікую підтвердження', '#E8590C'], ['done', 'Виконано', '#0E9F6E']];
+const FIRE_IC = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 5 5.5 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9z" fill="currentColor"/></svg>';
+const fireBtn = (t) => `<button class="x firebtn ${t.fire ? 'on' : ''}" data-act="tFire" aria-label="${t.fire ? 'Загасити' : 'Горить!'}" title="${t.fire ? 'Загасити' : 'Задача горить!'}">${FIRE_IC}</button>`;
 function taskList(s) {
   const open = s.tasks.filter((t) => tStatus(t) !== 'done'), done = s.tasks.filter((t) => tStatus(t) === 'done');
   const row = (t) => { const st = tStatus(t), c = COLS.find((x) => x[0] === st);
-    return `<div class="task ${st === 'done' ? 'done' : ''}" data-id="${t.id}">
+    return `<div class="task ${st === 'done' ? 'done' : ''} ${t.fire ? 'fire' : ''}" data-id="${t.id}">
       <button class="chk" data-act="tDone" aria-label="${st === 'done' ? 'Повернути' : 'Виконано'}" style="border-color:${st === 'done' ? '#0E9F6E' : '#B9B4AA'};background:${st === 'done' ? '#0E9F6E' : '#fff'};color:#fff">${st === 'done' ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : ''}</button>
       <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>
       ${st === 'doing' || st === 'wait' ? `<button class="tstat" data-act="tCycle" title="Змінити статус" style="color:${c[2]};background:${c[2]}1A">${c[1]}</button>` : `<button class="tstat ghostst" data-act="tCycle" title="Змінити статус">${st === 'done' ? '' : 'статус'}</button>`}
-      ${xBtn('delTask', 'Видалити задачу')}</div>`; };
+      ${fireBtn(t)}${xBtn('delTask', 'Видалити задачу')}</div>`; };
   return `<div class="tlist">
     <form class="add" data-form="task"><input placeholder="Нова задача…" aria-label="Нова задача"><button>+</button></form>
     ${open.map(row).join('') || (done.length ? '' : '<p class="hint">Задач поки немає.</p>')}
@@ -789,9 +802,10 @@ function renderMain() {
         ${tv === 'list' ? taskList(s) : `<div class="kan">${COLS.map(([st, title, col]) => { const list = s.tasks.filter((t) => tStatus(t) === st); return `
           <div class="kcol" data-col="${st}">
             <div class="kh"><span style="width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:${col}"></span><b>${title}</b><span class="kc">${list.length}</span></div>
-            ${list.map((t) => `<div class="kcard ${st === 'done' ? 'done' : ''}" data-id="${t.id}" style="box-shadow:inset 3px 0 0 ${col}">
+            ${list.map((t) => `<div class="kcard ${st === 'done' ? 'done' : ''} ${t.fire ? 'fire' : ''}" data-id="${t.id}" style="box-shadow:inset 3px 0 0 ${col}">
               <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>
               <div class="kact">
+                ${fireBtn(t)}
                 ${st !== 'todo' ? '<button class="x" data-act="kPrev" aria-label="Назад" title="Назад"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' : ''}
                 ${st !== 'done' ? '<button class="x" data-act="kNext" aria-label="Далі" title="Далі"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : ''}
                 ${xBtn('delTask', 'Видалити задачу')}</div></div>`).join('')}
@@ -1392,6 +1406,7 @@ document.addEventListener('click', (e) => {
   if (act === 'settings') return openSettings();
   if (act === 'kPrev' || act === 'kNext') { const t = s.tasks.find((x) => x.id === id); const i = COLS.findIndex((c) => c[0] === tStatus(t)); setStatus(t, COLS[i + (act === 'kNext' ? 1 : -1)][0]); }
   if (act === 'delTask') s.tasks = s.tasks.filter((x) => x.id !== id);
+  if (act === 'tFire') { const t = s.tasks.find((x) => x.id === id); t.fire = !t.fire; }
   if (act === 'tDone') { const t = s.tasks.find((x) => x.id === id); setStatus(t, tStatus(t) === 'done' ? 'todo' : 'done'); }
   if (act === 'tCycle') { const t = s.tasks.find((x) => x.id === id); const order = ['todo', 'doing', 'wait', 'done']; setStatus(t, order[(order.indexOf(tStatus(t)) + 1) % 4]); }
   if (act === 'clearDone') s.tasks = s.tasks.filter((x) => tStatus(x) !== 'done');
