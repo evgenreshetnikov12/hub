@@ -71,7 +71,7 @@ main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:22px;padd
 .lg-idea .lrow{background:#FDF1DC;box-shadow:inset 3px 0 0 #E8A10C}
 .lgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lgh b{font-size:14px}
 .lrow{display:flex;align-items:center;gap:4px;min-height:40px;padding:3px 4px 3px 12px;border-radius:10px;background:var(--soft)}
-.lrow:hover .x{opacity:1}.lrow a:hover{text-decoration:none}.lrow a:hover span:first-child{text-decoration:underline}
+.lrow:hover .x{opacity:1}.lrow .x{width:24px;height:24px}.lrow a:hover{text-decoration:none}.lrow a:hover span:first-child{text-decoration:underline}
 .pickrow{display:flex;gap:14px;flex-wrap:wrap}.pickrow .ghost{display:inline-flex;align-items:center;gap:5px;font-size:12.5px}
 .lnk{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:0 4px 0 12px;background:#fff;border-radius:99px}
 aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px}
@@ -382,7 +382,7 @@ html.mono,html.mono body{height:100%;overflow:hidden}
     <div id="slPick" class="pickrow" hidden style="margin-top:8px"><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
     <p class="hint" style="margin:8px 0 0">Ярлик з робочого столу чи будь-який файл можна просто <b>перетягнути мишкою сюди</b>, тоді відкриватиметься саме він.</p>
     <label for="slNote">Коротко, про що (необовʼязково)</label><input id="slNote" autocomplete="off">
-    <div class="dbtn"><button type="button" id="slCancel">Скасувати</button><button class="pri">Додати</button></div>
+    <div class="dbtn"><button type="button" id="slCancel">Скасувати</button><button class="pri" id="slOk">Додати</button></div>
   </form>
 </dialog>
 <dialog id="wxDlg" style="max-width:560px">
@@ -739,11 +739,12 @@ function renderSpheres() {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lnew]'); if (!b) return;
-  const k = b.dataset.lnew; $('#slForm').dataset.kind = k; $('#slForm').reset();
+  const k = b.dataset.lnew; $('#slForm').dataset.kind = k; $('#slForm').reset(); delete $('#slForm').dataset.editId; $('#slOk').textContent = 'Додати';
   $('#slTitle').textContent = k === 'work' ? 'Нове посилання · Для роботи' : 'Нове посилання · Ідеї та референси';
   $('#slPick').hidden = !APP; $('#slDlg').showModal(); $('#slName').focus();
 });
 $('#slCancel').addEventListener('click', () => $('#slDlg').close());
+$('#slDlg').addEventListener('close', () => { delete $('#slForm').dataset.editId; $('#slOk').textContent = 'Додати'; });
 // перетягування файлів і ярликів з Провідника / робочого столу у хаб
 if (APP && window.__TAURI__.event) {
   const baseName = (p) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop().replace(/\.(lnk|url)$/i, '');
@@ -798,6 +799,7 @@ function renderMain() {
               <a ${linkAttrs(l.url)} title="${esc(l.note ? l.note + ' · ' + l.url : l.url)}" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;color:var(--ink);white-space:nowrap;overflow:hidden">
                 <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:70%">${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</span>
                 <span class="hint" style="overflow:hidden;text-overflow:ellipsis;font-size:11.5px">${esc(l.note ? l.note : host(l.url))}</span></a>
+              <button class="x" data-act="editLink" aria-label="Редагувати" title="Редагувати"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
               <button class="x" data-act="mvLink" aria-label="Перенести" title="${k === 'work' ? 'Перенести в ідеї' : 'Перенести в робочі'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
               ${xBtn('delLink', 'Видалити посилання')}</div>`).join('') || '<div class="lempty">Натисни кнопку вище, щоб додати</div>'}
             </div>
@@ -869,7 +871,7 @@ document.addEventListener('pointerup', () => {
 function renderLinks() {
   $('#ulinks').innerHTML = D.links.map((l) => {
     const h = [...l.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
-    return `<div class="ulink" data-id="${l.id}"><span class="ic" style="background:hsl(${h} 55% 42%)">${esc([...l.name][0] || '•')}</span><a ${linkAttrs(l.url)}>${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</a>${xBtn('delUl', 'Видалити посилання')}</div>`;
+    return `<div class="ulink" data-id="${l.id}"><span class="ic" style="background:hsl(${h} 55% 42%)">${esc([...l.name][0] || '•')}</span><a ${linkAttrs(l.url)}>${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</a><button class="x" data-act="editUl" aria-label="Редагувати" title="Редагувати"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>${xBtn('delUl', 'Видалити посилання')}</div>`;
   }).join('') || '<p class="hint">Поки порожньо. Додай перше посилання нижче.</p>';
   $('#ulCount').textContent = D.links.length;
   $('#ulChips').innerHTML = D.links.slice(0, 4).map((l) => `<span>${esc(l.name)}</span>`).join('');
@@ -1387,6 +1389,14 @@ document.addEventListener('click', (e) => {
   if (act === 'zDown') { const lo = D.stickers.reduce((m, k) => Math.min(m, k.z || 1), Infinity); D.stickers.forEach((k) => { k.z = (k.z || 1) + 1; }); D.stickers.find((x) => x.id === id).z = Math.max(1, lo); }
   if (act === 'col') D.stickers.find((x) => x.id === id).c = +a.dataset.c;
   if (act === 'delUl') D.links = D.links.filter((x) => x.id !== id);
+  if (act === 'editLink' || act === 'editUl') {
+    const l = (act === 'editUl' ? D.links : s.links).find((x) => x.id === id); if (!l) return;
+    const f = $('#slForm'); f.reset(); f.dataset.kind = l.kind || 'work'; f.dataset.editId = id; f.dataset.target = act === 'editUl' ? 'ul' : 'sph';
+    $('#slTitle').textContent = 'Редагувати посилання'; $('#slName').value = l.name; $('#slUrl').value = l.url; $('#slNote').value = l.note || '';
+    $('#slOk').textContent = 'Зберегти'; $('#slPick').hidden = !APP;
+    if ($('#lnkDlg').open) $('#lnkDlg').close();
+    $('#slDlg').showModal(); $('#slName').focus(); return;
+  }
   save(); render();
 });
 document.addEventListener('submit', (e) => {
@@ -1395,6 +1405,12 @@ document.addEventListener('submit', (e) => {
   const s = cur(); const kind = f.dataset.form;
   if (kind === 'task') s.tasks.push({ id: uid(), text: v, done: false, status: 'todo' });
   if (kind === 'note') s.notes.push({ id: uid(), text: v });
+  if (kind === 'link' && f.dataset.editId) {
+    if (!i2.value.trim()) return i2.focus();
+    const l = (f.dataset.target === 'ul' ? D.links : s.links).find((x) => x.id === f.dataset.editId);
+    if (l) { l.name = v; l.url = i2.value.trim(); if (f.dataset.target !== 'ul') l.note = f.querySelectorAll('input')[2].value.trim(); }
+    delete f.dataset.editId; save(); renderMain(); renderLinks(); f.reset(); $('#slDlg').close(); return;
+  }
   if (kind === 'link') { if (!i2.value.trim()) return i2.focus(); const i3 = f.querySelectorAll('input')[2]; s.links.push({ id: uid(), name: v, url: i2.value.trim(), note: i3.value.trim(), kind: f.dataset.kind || 'work' }); }
   save(); renderSpheres(); renderMain();
   if (f.id === 'slForm') { f.reset(); $('#slDlg').close(); return; }
