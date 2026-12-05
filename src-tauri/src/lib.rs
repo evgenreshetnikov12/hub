@@ -168,7 +168,6 @@ fn open_local(app: AppHandle, path: String) -> Result<(), String> {
     app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 /* ---------- Google Календар напряму (OAuth для програми на компі) ---------- */
 use std::sync::Mutex;
 use tauri_plugin_http::reqwest;
@@ -425,6 +424,7 @@ fn toggle_main(app: &AppHandle) {
     }
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {

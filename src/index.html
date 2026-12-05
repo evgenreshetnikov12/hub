@@ -371,6 +371,7 @@ html.mono,html.mono body{height:100%;overflow:hidden}
     <label for="slName">Назва</label><input id="slName" placeholder="Наприклад: Концепти служіння" autocomplete="off">
     <label for="slUrl">Адреса або шлях до папки</label><input id="slUrl" placeholder="https://… або C:\\Папка" autocomplete="off">
     <div id="slPick" class="pickrow" hidden style="margin-top:8px"><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
+    <p class="hint" style="margin:8px 0 0">Ярлик з робочого столу чи будь-який файл можна просто <b>перетягнути мишкою сюди</b>, тоді відкриватиметься саме він.</p>
     <label for="slNote">Коротко, про що (необовʼязково)</label><input id="slNote" autocomplete="off">
     <div class="dbtn"><button type="button" id="slCancel">Скасувати</button><button class="pri">Додати</button></div>
   </form>
@@ -730,6 +731,20 @@ document.addEventListener('click', (e) => {
   $('#slPick').hidden = !APP; $('#slDlg').showModal(); $('#slName').focus();
 });
 $('#slCancel').addEventListener('click', () => $('#slDlg').close());
+// перетягування файлів і ярликів з Провідника / робочого столу у хаб
+if (APP && window.__TAURI__.event) {
+  const baseName = (p) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop().replace(/\.(lnk|url)$/i, '');
+  window.__TAURI__.event.listen('tauri://drag-drop', (ev) => {
+    const p = ((ev.payload && ev.payload.paths) || [])[0]; if (!p) return;
+    let nameEl, urlEl;
+    if ($('#lnkDlg').open) { nameEl = $('#ulName'); urlEl = $('#ulUrl'); }
+    else {
+      if (!$('#slDlg').open) { if (!cur()) return; $('#slForm').dataset.kind = 'work'; $('#slForm').reset(); $('#slTitle').textContent = 'Нове посилання · Для роботи'; $('#slPick').hidden = false; $('#slDlg').showModal(); }
+      nameEl = $('#slName'); urlEl = $('#slUrl');
+    }
+    urlEl.value = p; if (!nameEl.value.trim()) nameEl.value = baseName(p); nameEl.focus(); nameEl.select();
+  });
+}
 const openL = {};
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ltog]'); if (!b) return; const g = b.closest('.lgrp'); const k = b.dataset.ltog; openL[k] = !g.classList.contains('open'); g.classList.toggle('open', openL[k]); if (openL[k]) g.querySelector('.lform input').focus(); });
 function renderMain() {
