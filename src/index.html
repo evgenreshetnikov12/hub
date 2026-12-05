@@ -34,6 +34,18 @@ main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:22px;padd
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .box{background:var(--soft);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
 .box h3{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
+.kan{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:10px;overflow-x:auto}
+.kcol{background:#EFEDE8;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;min-height:120px;transition:background .15s}
+.kcol.over{background:#E2E8F7;outline:2px dashed var(--blue);outline-offset:-2px}
+.kh{display:flex;align-items:flex-start;gap:7px;line-height:1.25;font-size:13px;padding:0 2px 2px}.kh b{font-weight:700}
+.kc{margin-left:auto;font-size:12px;font-weight:700;background:#fff;border-radius:99px;padding:1px 8px;color:var(--mute)}
+.kcard{background:#fff;border-radius:9px;padding:9px 10px 6px 12px;display:flex;flex-direction:column;gap:4px;cursor:grab;font-size:14px;line-height:1.35}
+.kcard .tx{outline:none;cursor:text}.kcard.done .tx{text-decoration:line-through;color:#8A867E}
+.kcard.drag{opacity:.4}
+.kact{display:flex;justify-content:flex-end;gap:2px;height:24px}.kact .x{width:24px;height:24px}
+.kcard:hover .x{opacity:1}
+.kcol .add input{height:36px}.kcol .add button{height:36px;padding:0 12px}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .task{display:flex;align-items:center;gap:10px;min-height:42px;background:#fff;border-radius:10px;padding:6px 8px 6px 12px}
 .chk{width:20px;height:20px;flex:none;border-radius:6px;border:2px solid;display:flex;align-items:center;justify-content:center;padding:0}
 .task .tx{flex:1;outline:none}
@@ -434,6 +446,21 @@ function alertBox(t) { setState(t, true); }
 
 /* ---------- малювання ---------- */
 const xBtn = (act, label) => `<button class="x" data-act="${act}" aria-label="${label}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+const COLS = [['todo', 'Не почато', '#9A958B'], ['doing', 'В процесі', '#2F5BD3'], ['wait', 'Очікую підтвердження', '#E8590C'], ['done', 'Виконано', '#0E9F6E']];
+const tStatus = (t) => t.status || (t.done ? 'done' : 'todo');
+const setStatus = (t, st) => { t.status = st; t.done = st === 'done'; };
+// перетягування карток між колонками
+document.addEventListener('dragstart', (e) => { const c = e.target.closest && e.target.closest('.kcard'); if (!c) return; e.dataTransfer.setData('text/hub-task', c.dataset.id); e.dataTransfer.effectAllowed = 'move'; c.classList.add('drag'); });
+document.addEventListener('dragend', (e) => { document.querySelectorAll('.kcard.drag,.kcol.over').forEach((x) => x.classList.remove('drag', 'over')); });
+document.addEventListener('dragover', (e) => { const col = e.target.closest && e.target.closest('.kcol'); if (!col || !e.dataTransfer.types.includes('text/hub-task')) return; e.preventDefault(); document.querySelectorAll('.kcol.over').forEach((x) => x !== col && x.classList.remove('over')); col.classList.add('over'); });
+document.addEventListener('drop', (e) => {
+  const col = e.target.closest && e.target.closest('.kcol'); const id = e.dataTransfer.getData('text/hub-task'); if (!col || !id) return; e.preventDefault();
+  const s = cur(), t = s.tasks.find((x) => x.id === id); if (!t) return;
+  setStatus(t, col.dataset.col);
+  const after = e.target.closest('.kcard'); s.tasks.splice(s.tasks.indexOf(t), 1);
+  if (after && after.dataset.id !== id) s.tasks.splice(s.tasks.findIndex((x) => x.id === after.dataset.id), 0, t); else s.tasks.push(t);
+  save(); renderSpheres(); renderMain();
+});
 const cur = () => D.spheres.find((s) => s.id === D.current);
 
 function renderSpheres() {
@@ -441,7 +468,7 @@ function renderSpheres() {
     <button class="sph" data-sph="${s.id}" style="border-color:${s.id === D.current ? esc(s.color) : 'transparent'}">
       <span class="dot" style="background:${esc(s.color)}"></span>
       <span style="display:flex;flex-direction:column;min-width:0"><span class="nm">${esc(s.name)}</span><span class="sb">${esc(s.sub)}</span></span>
-      <span class="ct">${s.tasks.filter((t) => !t.done).length}</span>
+      <span class="ct">${s.tasks.filter((t) => tStatus(t) !== 'done').length}</span>
     </button>`).join('');
 }
 function renderMain() {
@@ -452,16 +479,23 @@ function renderMain() {
       <h2>${esc(s.name)}</h2><span class="hint">${esc(s.sub)}</span>
       <button class="ghost" id="editSphere" style="margin-left:auto">Змінити сферу</button></div>
     <div class="grid2">
-      <section class="box"><h3>Зробити</h3>
-        ${s.tasks.map((t) => `<div class="task ${t.done ? 'done' : ''}" data-id="${t.id}">
-          <button class="chk" data-act="tg" aria-label="Виконано" style="border-color:${esc(s.color)};background:${t.done ? esc(s.color) : '#fff'}">${t.done ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : ''}</button>
-          <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>${xBtn('delTask', 'Видалити задачу')}</div>`).join('')}
-        <form class="add" data-form="task"><input placeholder="Нова задача…" aria-label="Нова задача"><button>+</button></form>
-        ${s.tasks.some((t) => t.done) ? '<button class="ghost" data-act="clearDone" style="align-self:flex-start">Прибрати виконані</button>' : ''}
+      <section class="box" style="grid-column:1/-1"><h3>Зробити</h3>
+        <div class="kan">${COLS.map(([st, title, col]) => { const list = s.tasks.filter((t) => tStatus(t) === st); return `
+          <div class="kcol" data-col="${st}">
+            <div class="kh"><span style="width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:${col}"></span><b>${title}</b><span class="kc">${list.length}</span></div>
+            ${list.map((t) => `<div class="kcard ${st === 'done' ? 'done' : ''}" draggable="true" data-id="${t.id}" style="box-shadow:inset 3px 0 0 ${col}">
+              <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>
+              <div class="kact">
+                ${st !== 'todo' ? '<button class="x" data-act="kPrev" aria-label="Назад" title="Назад"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' : ''}
+                ${st !== 'done' ? '<button class="x" data-act="kNext" aria-label="Далі" title="Далі"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : ''}
+                ${xBtn('delTask', 'Видалити задачу')}</div></div>`).join('')}
+            ${st === 'todo' ? '<form class="add" data-form="task"><input placeholder="Нова задача…" aria-label="Нова задача"><button>+</button></form>' : ''}
+            ${st === 'done' && list.length ? '<button class="ghost" data-act="clearDone" style="align-self:flex-start">Прибрати виконані</button>' : ''}
+          </div>`; }).join('')}</div>
       </section>
-      <section class="box"><h3>Нотатки</h3>
-        ${s.notes.map((n) => `<div class="note" data-id="${n.id}"><div contenteditable="plaintext-only" data-edit="note" style="outline:none">${esc(n.text)}</div>${xBtn('delNote', 'Видалити нотатку')}</div>`).join('')}
-        <form class="add" data-form="note"><input placeholder="Нова нотатка…" aria-label="Нова нотатка"><button>+</button></form>
+      <section class="box" style="grid-column:1/-1"><h3>Нотатки</h3>
+        <div class="notes">${s.notes.map((n) => `<div class="note" data-id="${n.id}"><div contenteditable="plaintext-only" data-edit="note" style="outline:none">${esc(n.text)}</div>${xBtn('delNote', 'Видалити нотатку')}</div>`).join('')}</div>
+        <form class="add" data-form="note" style="max-width:520px"><input placeholder="Нова нотатка…" aria-label="Нова нотатка"><button>+</button></form>
       </section>
       <section class="box" style="grid-column:1/-1"><h3>Посилання сфери</h3>
         <div class="grid2">${[['work', 'Для роботи', 'те, чим користуєшся напряму', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'],
@@ -844,9 +878,9 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, s = cur(), id = a.closest('[data-id]')?.dataset.id;
   if (act === 'settings') return openSettings();
-  if (act === 'tg') { const t = s.tasks.find((x) => x.id === id); t.done = !t.done; }
+  if (act === 'kPrev' || act === 'kNext') { const t = s.tasks.find((x) => x.id === id); const i = COLS.findIndex((c) => c[0] === tStatus(t)); setStatus(t, COLS[i + (act === 'kNext' ? 1 : -1)][0]); }
   if (act === 'delTask') s.tasks = s.tasks.filter((x) => x.id !== id);
-  if (act === 'clearDone') s.tasks = s.tasks.filter((x) => !x.done);
+  if (act === 'clearDone') s.tasks = s.tasks.filter((x) => tStatus(x) !== 'done');
   if (act === 'delNote') s.notes = s.notes.filter((x) => x.id !== id);
   if (act === 'delLink') s.links = s.links.filter((x) => x.id !== id);
   if (act === 'mvLink') { const l = s.links.find((x) => x.id === id); l.kind = (l.kind || 'work') === 'work' ? 'idea' : 'work'; }
@@ -861,7 +895,7 @@ document.addEventListener('submit', (e) => {
   const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
   const [i1, i2] = f.querySelectorAll('input'); const v = i1.value.trim(); if (!v) return i1.focus();
   const s = cur(); const kind = f.dataset.form;
-  if (kind === 'task') s.tasks.push({ id: uid(), text: v, done: false });
+  if (kind === 'task') s.tasks.push({ id: uid(), text: v, done: false, status: 'todo' });
   if (kind === 'note') s.notes.push({ id: uid(), text: v });
   if (kind === 'link') { const i3 = f.querySelectorAll('input')[2]; s.links.push({ id: uid(), name: v, url: i2.value.trim(), note: i3.value.trim(), kind: f.dataset.kind || 'work' }); }
   save(); renderSpheres(); renderMain(); $(`#main [data-form="${kind}"] input`).focus();
