@@ -163,6 +163,13 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.th{display:flex;align-items:center;gap:10px}.th h3{flex:1}
+.seg{display:inline-flex;background:#E6E3DC;border-radius:9px;padding:2px}.seg button{font-size:12px;font-weight:600;padding:3px 10px;border-radius:7px;color:#6B675F}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tlist{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto}
+.tlist .task{min-height:38px;padding:4px 6px 4px 10px}.tlist .task .tx{font-size:14px}
+.tstat{flex:none;font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 9px}.tstat.ghostst{color:#A8A398;opacity:0}.task:hover .tstat.ghostst{opacity:1}
+.tdone{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.5px;margin-top:6px}
+.mono .mkan .tlist{flex:1}
 .lhead{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 6px 0 12px;border-radius:10px;font-size:14px;text-align:left}
 .lhead b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lhead .lc{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.75);border-radius:99px;padding:1px 7px}
@@ -607,6 +614,21 @@ $('#emptyTrash').addEventListener('click', async () => { if (await askConfirm(`�
 /* ---------- малювання ---------- */
 const xBtn = (act, label) => `<button class="x" data-act="${act}" aria-label="${label}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const COLS = [['todo', 'Не почато', '#9A958B'], ['doing', 'В процесі', '#2F5BD3'], ['wait', 'Очікую підтвердження', '#E8590C'], ['done', 'Виконано', '#0E9F6E']];
+function taskList(s) {
+  const open = s.tasks.filter((t) => tStatus(t) !== 'done'), done = s.tasks.filter((t) => tStatus(t) === 'done');
+  const row = (t) => { const st = tStatus(t), c = COLS.find((x) => x[0] === st);
+    return `<div class="task ${st === 'done' ? 'done' : ''}" data-id="${t.id}">
+      <button class="chk" data-act="tDone" aria-label="${st === 'done' ? 'Повернути' : 'Виконано'}" style="border-color:${st === 'done' ? '#0E9F6E' : '#B9B4AA'};background:${st === 'done' ? '#0E9F6E' : '#fff'};color:#fff">${st === 'done' ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : ''}</button>
+      <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>
+      ${st === 'doing' || st === 'wait' ? `<button class="tstat" data-act="tCycle" title="Змінити статус" style="color:${c[2]};background:${c[2]}1A">${c[1]}</button>` : `<button class="tstat ghostst" data-act="tCycle" title="Змінити статус">${st === 'done' ? '' : 'статус'}</button>`}
+      ${xBtn('delTask', 'Видалити задачу')}</div>`; };
+  return `<div class="tlist">
+    <form class="add" data-form="task"><input placeholder="Нова задача…" aria-label="Нова задача"><button>+</button></form>
+    ${open.map(row).join('') || (done.length ? '' : '<p class="hint">Задач поки немає.</p>')}
+    ${done.length ? `<div class="tdone"><span>Виконано · ${done.length}</span><button class="ghost" data-act="clearDone">Прибрати виконані</button></div>${done.map(row).join('')}` : ''}
+  </div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-tview]'); if (!b) return; D.settings.taskView = b.dataset.tview; save(); renderMain(); });
 const tStatus = (t) => t.status || (t.done ? 'done' : 'todo');
 const setStatus = (t, st) => { t.status = st; t.done = st === 'done'; };
 // перетягування карток між колонками
@@ -641,6 +663,7 @@ $('#slCancel').addEventListener('click', () => $('#slDlg').close());
 const openL = {};
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ltog]'); if (!b) return; const g = b.closest('.lgrp'); const k = b.dataset.ltog; openL[k] = !g.classList.contains('open'); g.classList.toggle('open', openL[k]); if (openL[k]) g.querySelector('.lform input').focus(); });
 function renderMain() {
+  const tv = D.settings.taskView || 'kan';
   const s = cur(); const m = $('#main'); m.style.borderTopColor = s ? s.color : '';
   if (!s) { m.innerHTML = '<p class="hint">Додай першу сферу зліва.</p>'; return; }
   m.innerHTML = `
@@ -648,8 +671,8 @@ function renderMain() {
       <h2>${esc(s.name)}</h2><span class="hint">${esc(s.sub)}</span>
       <button class="ghost" id="editSphere" style="margin-left:auto">Змінити сферу</button></div>
     <div class="grid2">
-      <section class="box mkan" style="grid-column:1/-1"><h3>Зробити</h3>
-        <div class="kan">${COLS.map(([st, title, col]) => { const list = s.tasks.filter((t) => tStatus(t) === st); return `
+      <section class="box mkan" style="grid-column:1/-1"><div class="th"><h3>Зробити</h3><div class="seg" role="group" aria-label="Вигляд задач"><button type="button" data-tview="kan" class="${tv === 'kan' ? 'on' : ''}">Канбан</button><button type="button" data-tview="list" class="${tv === 'list' ? 'on' : ''}">Список</button></div></div>
+        ${tv === 'list' ? taskList(s) : `<div class="kan">${COLS.map(([st, title, col]) => { const list = s.tasks.filter((t) => tStatus(t) === st); return `
           <div class="kcol" data-col="${st}">
             <div class="kh"><span style="width:9px;height:9px;flex:none;margin-top:4px;border-radius:50%;background:${col}"></span><b>${title}</b><span class="kc">${list.length}</span></div>
             ${list.map((t) => `<div class="kcard ${st === 'done' ? 'done' : ''}" draggable="true" data-id="${t.id}" style="box-shadow:inset 3px 0 0 ${col}">
@@ -660,7 +683,7 @@ function renderMain() {
                 ${xBtn('delTask', 'Видалити задачу')}</div></div>`).join('')}
             ${st === 'todo' ? '<form class="add" data-form="task"><input placeholder="Нова задача…" aria-label="Нова задача"><button>+</button></form>' : ''}
             ${st === 'done' && list.length ? '<button class="ghost" data-act="clearDone" style="align-self:flex-start">Прибрати виконані</button>' : ''}
-          </div>`; }).join('')}</div>
+          </div>`; }).join('')}</div>`}
       </section>
       <div class="mrow">
       <section class="box mnotes"><h3>Нотатки</h3>
@@ -1128,6 +1151,8 @@ document.addEventListener('click', (e) => {
   if (act === 'settings') return openSettings();
   if (act === 'kPrev' || act === 'kNext') { const t = s.tasks.find((x) => x.id === id); const i = COLS.findIndex((c) => c[0] === tStatus(t)); setStatus(t, COLS[i + (act === 'kNext' ? 1 : -1)][0]); }
   if (act === 'delTask') s.tasks = s.tasks.filter((x) => x.id !== id);
+  if (act === 'tDone') { const t = s.tasks.find((x) => x.id === id); setStatus(t, tStatus(t) === 'done' ? 'todo' : 'done'); }
+  if (act === 'tCycle') { const t = s.tasks.find((x) => x.id === id); const order = ['todo', 'doing', 'wait', 'done']; setStatus(t, order[(order.indexOf(tStatus(t)) + 1) % 4]); }
   if (act === 'clearDone') s.tasks = s.tasks.filter((x) => tStatus(x) !== 'done');
   if (act === 'delNote') { const n = s.notes.find((x) => x.id === id); const t = (n && n.text || '').trim(); askConfirm(`Видалити нотатку${t ? ` «${t.length > 60 ? t.slice(0, 60) + '…' : t}»` : ''}?`).then((ok) => { if (!ok) return; s.notes = s.notes.filter((x) => x.id !== id); save(); renderMain(); }); return; }
   if (act === 'delLink') s.links = s.links.filter((x) => x.id !== id);
