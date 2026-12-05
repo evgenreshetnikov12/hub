@@ -173,6 +173,9 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .cev.pend{background:#fff;border:1.5px dashed var(--blue)}
 .cad{border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600;background:var(--blue);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cnow{position:absolute;left:0;right:0;height:2px;background:#E8590C;z-index:3}.cnow::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#E8590C}
+.cityres{display:flex;flex-direction:column;gap:2px;margin-top:4px;max-height:230px;overflow:auto}
+.cityres button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 12px;border-radius:10px;background:var(--soft)}
+.cityres button:hover{background:#E6ECFB}.cityres b{font-size:14px}.cityres span{font-size:12.5px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -248,7 +251,9 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
   <form method="dialog" id="setForm">
     <h2>Налаштування</h2>
     <label for="sCity">Місто для погоди</label>
-    <input id="sCity" placeholder="Наприклад: Київ">
+    <input id="sCity" placeholder="Почни вводити: Київ, Львів, Дніпро…" autocomplete="off">
+    <div id="sCityRes" class="cityres"></div>
+    <p class="hint" id="sCityPicked" style="margin-top:6px"></p>
     <label for="sCal">Google Календар: секретна адреса у форматі iCal</label>
     <input id="sCal" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
     <p class="hint">Де її взяти: Google Календар → Налаштування (шестерня) → зліва вибери свій календар → «Інтеграція календаря» → «Секретна адреса у форматі iCal» → скопіювати. Нікому її не показуй.</p>
@@ -862,19 +867,21 @@ async function loadWeather() {
   const w = $('#weather'); const city = (D.settings.city || '').trim();
   if (!city) { w.innerHTML = '<b style="font-size:17px">Погода</b><span>Вкажи своє місто в налаштуваннях.</span><button class="ghost" data-act="settings" style="color:#fff;text-decoration:underline;align-self:flex-start">Відкрити налаштування</button>'; return; }
   try {
-    const cacheKey = 'hub-wx2', c = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    const pl = D.settings.place && D.settings.place.name === city ? D.settings.place : null;
+    const cacheKey = 'hub-wx2', c = JSON.parse(localStorage.getItem(cacheKey) || 'null'), ck = pl ? pl.lat + ',' + pl.lon : city;
     let data;
-    if (c && c.city === city && Date.now() - c.at < 30 * 60e3) data = c.data;
+    if (c && c.city === ck && Date.now() - c.at < 30 * 60e3) data = c.data;
     else {
-      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=uk&name=' + encodeURIComponent(city))).json();
-      const p = g.results && g.results[0]; if (!p) throw new Error('місто не знайдено');
+      let p = pl ? { name: pl.name, latitude: pl.lat, longitude: pl.lon } : null;
+      if (!p) { const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=uk&name=' + encodeURIComponent(city))).json(); p = g.results && g.results[0]; }
+      if (!p) throw new Error('місто не знайдено');
       const q = 'current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day'
         + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day'
         + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
         + '&wind_speed_unit=ms&timezone=auto&forecast_days=7';
       const f = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&${q}`)).json();
       if (!f.current) throw new Error('сервіс погоди не відповів');
-      data = { name: p.name, f }; localStorage.setItem(cacheKey, JSON.stringify({ city, at: Date.now(), data }));
+      data = { name: pl ? placeLabel(pl).split(', ').slice(0, 2).join(', ') : p.name, f }; localStorage.setItem(cacheKey, JSON.stringify({ city: ck, at: Date.now(), data }));
     }
     WX = data; renderWeather();
   } catch (e) { w.innerHTML = `<b style="font-size:17px">Погода</b><span>Не вдалося завантажити: ${esc(e.message || 'немає інтернету')}.</span>`; }
@@ -1014,11 +1021,30 @@ $('#sphDlg').addEventListener('close', () => {
   save(); render();
 });
 
-function openSettings() { $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
+/* ---------- вибір міста зі списку ---------- */
+let pickedPlace = null, cityT = null;
+const placeLabel = (r) => [r.name, r.admin1, r.country].filter(Boolean).join(', ');
+const showPicked = () => { const pl = pickedPlace || D.settings.place; $('#sCityPicked').textContent = pl ? '✓ Погода для: ' + placeLabel(pl) : ''; };
+$('#sCity').addEventListener('input', () => {
+  pickedPlace = null; $('#sCityPicked').textContent = '';
+  clearTimeout(cityT); const q = $('#sCity').value.trim();
+  if (q.length < 2) { $('#sCityRes').innerHTML = ''; return; }
+  cityT = setTimeout(async () => {
+    try {
+      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=7&language=uk&name=' + encodeURIComponent(q))).json();
+      const rs = g.results || [];
+      $('#sCityRes').innerHTML = rs.length ? rs.map((r, i) => `<button type="button" data-ci="${i}"><b>${esc(r.name)}</b><span>${esc([r.admin1, r.country].filter(Boolean).join(', '))}</span></button>`).join('') : '<span class="hint">Нічого не знайдено. Спробуй інакше написати.</span>';
+      $('#sCityRes').querySelectorAll('[data-ci]').forEach((b) => { b.onclick = () => { const r = rs[+b.dataset.ci]; pickedPlace = { name: r.name, admin1: r.admin1 || '', country: r.country || '', lat: r.latitude, lon: r.longitude }; $('#sCity').value = r.name; $('#sCityRes').innerHTML = ''; showPicked(); }; });
+    } catch (e) { $('#sCityRes').innerHTML = '<span class="hint">Немає зʼєднання з сервісом погоди.</span>'; }
+  }, 300);
+});
+function openSettings() { pickedPlace = null; $('#sCityRes').innerHTML = ''; showPicked(); $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
 $('#openSettings').onclick = openSettings;
 $('#settings').addEventListener('close', () => {
   if ($('#settings').returnValue !== 'ok') return;
-  D.settings.city = $('#sCity').value.trim(); D.settings.cal = $('#sCal').value.trim();
+  const cityV = $('#sCity').value.trim();
+  if (pickedPlace) D.settings.place = pickedPlace; else if (!D.settings.place || D.settings.place.name !== cityV) D.settings.place = null;
+  D.settings.city = cityV; D.settings.cal = $('#sCal').value.trim();
   save(); renderWeek(); loadWeather(); loadIcs(true);
   if (APP) inv($('#sAuto').checked ? 'plugin:autostart|enable' : 'plugin:autostart|disable').catch(() => {});
 });
