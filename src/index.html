@@ -291,6 +291,21 @@ html.mono,html.mono body{height:100%;overflow:hidden}
     <label for="sCal">Google Календарі: секретні адреси у форматі iCal (кожна з нового рядка)</label>
     <textarea id="sCal" rows="3" style="resize:vertical;min-height:70px;padding:10px 12px;border-radius:12px;border:1px solid #DCD8D0;background:#fff;font-size:13px;line-height:1.5" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics&#10;друга адреса…&#10;третя адреса…"></textarea>
     <p class="hint">Де її взяти: Google Календар → Налаштування (шестерня) → зліва вибери свій календар → «Інтеграція календаря» → «Секретна адреса у форматі iCal» → скопіювати. Можна додати скільки завгодно календарів, події з усіх показуються разом. Нікому ці адреси не показуй.</p>
+    <div id="gBox" hidden style="margin-top:6px;padding:12px;border-radius:12px;background:var(--soft)">
+      <div style="font-weight:700;font-size:14px;margin-bottom:6px">Google Календар напряму</div>
+      <div id="gOff">
+        <p class="hint" style="margin:0 0 8px">Після підключення нові події записуються в Google одразу, без підтвердження, і секретні адреси вище не потрібні.</p>
+        <input id="gId" placeholder="Client ID" autocomplete="off">
+        <input id="gSec" placeholder="Client secret" type="password" autocomplete="off" style="margin-top:6px">
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><button type="button" class="pill" id="gLogin" style="box-shadow:none;background:var(--ink);color:#fff">Підключити Google</button><span class="hint" id="gMsg"></span></div>
+      </div>
+      <div id="gOnBox" hidden>
+        <p class="hint" style="margin:0 0 6px">Підключено ✓ Які календарі показувати в хабі:</p>
+        <div id="gCals" style="display:flex;flex-direction:column;gap:4px"></div>
+        <label for="gDef">Нові події додавати в</label><select id="gDef" style="width:100%;height:38px;border:1px solid #D6D2CA;border-radius:10px;padding:0 8px;background:#fff"></select>
+        <div style="margin-top:8px"><button type="button" class="ghost" id="gOut" style="color:#B3261E">Відключити Google</button></div>
+      </div>
+    </div>
     <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sFit" style="width:20px;height:20px"> Вміщати все у вікно без прокрутки</label>
     <div id="sAutoRow" hidden><label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sAuto" style="width:20px;height:20px"> Запускати хаб разом з Windows</label></div>
     <label>Де лежать дані</label>
@@ -362,8 +377,8 @@ html.mono,html.mono body{height:100%;overflow:hidden}
       <div><label for="eEnd">Кінець</label><input id="eEnd" type="time"></div>
     </div>
     <label for="eDesc">Опис (необовʼязково)</label><input id="eDesc">
-    <p class="hint" style="margin-top:12px">Відкриється Google Календар із заповненою подією, там натисни «Зберегти». У хабі подія з'явиться одразу (з пунктирною рамкою, поки Google її не підтягне).</p>
-    <div class="dbtn"><button value="cancel" formnovalidate>Скасувати</button><button value="ok" class="pri">Додати в Google Календар</button></div>
+    <p class="hint" id="eHint" style="margin-top:12px">Відкриється Google Календар із заповненою подією, там натисни «Зберегти». У хабі подія з'явиться одразу (з пунктирною рамкою, поки Google її не підтягне).</p>
+    <div class="dbtn"><button value="cancel" formnovalidate>Скасувати</button><button value="ok" class="pri" id="eOk">Додати в Google Календар</button></div>
   </form>
 </dialog>
 
@@ -826,24 +841,34 @@ const CAL_C = [['#E6ECFB', '#2F5BD3', '#D6E1FA', '#16306E'], ['#E3F4EA', '#1F9D5
 const calUrls = () => String(D.settings.cal || '').split(/\s+/).filter((u) => /^https:\/\//.test(u));
 const calC = (e) => CAL_C[(e.ci || 0) % CAL_C.length];
 async function loadIcs(force) {
-  const urls = calUrls(), key = urls.join(' ');
-  if (!APP || !urls.length) { icsEvents = null; return; }
+  const urls = calUrls(), gl = gOn ? (D.settings.gcals || []).filter((c) => c.on) : [], key = urls.join(' ') + '|' + gl.map((c) => c.id).join(' ');
+  if (!APP || (!urls.length && !gl.length)) { icsEvents = gOn ? [] : null; if (gOn) renderWeek(); return; }
   if (!force && key === icsUrl && Date.now() - icsAt < 15 * 60e3) return;
-  const res = await Promise.allSettled(urls.map((url) => inv('fetch_ics', { url })));
+  const t0 = new Date(Date.now() - 60 * 864e5).toISOString(), t1 = new Date(Date.now() + 200 * 864e5).toISOString();
+  const gd = (x) => x.dateTime ? { d: new Date(x.dateTime), allDay: false } : { d: new Date(x.date + 'T00:00:00'), allDay: true };
+  const [gres, res] = await Promise.all([
+    Promise.allSettled(gl.map((c) => inv('google_api', { method: 'GET', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${encodeURIComponent(t0)}&timeMax=${encodeURIComponent(t1)}` }))),
+    Promise.allSettled(urls.map((url) => inv('fetch_ics', { url }))),
+  ]);
   const all = [], errs = [];
-  res.forEach((r, ci) => {
-    if (r.status === 'fulfilled') { try { parseIcs(r.value).forEach((e) => { e.ci = ci; all.push(e); }); } catch (e) { errs.push(`календар ${ci + 1}: ${e}`); } }
-    else errs.push(`календар ${ci + 1}: ${r.reason}`);
+  gres.forEach((r, ci) => {
+    if (r.status === 'fulfilled') { try { (JSON.parse(r.value).items || []).forEach((it) => { if (it.status === 'cancelled' || !it.start) return; all.push({ uid: it.id, title: it.summary || '', start: gd(it.start), end: it.end ? gd(it.end) : null, ex: [], rrule: null, ci }); }); } catch (e) { errs.push(`${gl[ci].name}: ${e}`); } }
+    else { if (String(r.reason) === 'relogin') gNeedLogin(); errs.push(`${gl[ci].name}: ${r.reason}`); }
   });
-  if (errs.length < urls.length) { icsEvents = all; icsAt = Date.now(); icsUrl = key; prunePending(); if ($('#calDlg').open) renderCal(); }
+  res.forEach((r, i) => {
+    const ci = gl.length + i;
+    if (r.status === 'fulfilled') { try { parseIcs(r.value).forEach((e) => { e.ci = ci; all.push(e); }); } catch (e) { errs.push(`календар ${i + 1}: ${e}`); } }
+    else errs.push(`календар ${i + 1}: ${r.reason}`);
+  });
+  if (errs.length < urls.length + gl.length) { icsEvents = all; icsAt = Date.now(); icsUrl = key; prunePending(); if ($('#calDlg').open) renderCal(); }
   icsErr = errs.join('; ');
   renderWeek();
 }
 function renderDay(days) {
   const cal = (D.settings.cal || '').trim().split(/\s+/)[0] || '';
   const box = $('#calBox');
-  if (!cal) { box.innerHTML = '<p class="hint">Щоб бачити тут свій розклад, встав адресу Google Календаря в <button class="ghost" data-act="settings">Налаштуваннях</button>.</p>'; return; }
-  if (/^https:\/\//.test(cal) && APP) {
+  if (!cal && !gOn) { box.innerHTML = '<p class="hint">Щоб бачити тут свій розклад, встав адресу Google Календаря в <button class="ghost" data-act="settings">Налаштуваннях</button>.</p>'; return; }
+  if ((/^https:\/\//.test(cal) || gOn) && APP) {
     if (icsErr && !icsEvents) { box.innerHTML = `<p class="hint">Не вдалося завантажити календар: ${esc(icsErr)}</p>`; return; }
     if (!icsEvents) { box.innerHTML = '<p class="hint">Завантажую календар…</p>'; return; }
     days.forEach((d) => { if (eventsOn(d).length) { const b = $(`[data-day="${d.getTime()}"]`); if (b) b.insertAdjacentHTML('beforeend', '<span style="width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6"></span>'); } });
@@ -881,7 +906,7 @@ function renderCal() {
   const MONN = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
   const a = days[0], b = days[N - 1];
   $('#cTitle').textContent = N === 1 ? `${a.getDate()} ${MON[a.getMonth()]} ${a.getFullYear()}, ${DFULL[a.getDay()]}` : a.getMonth() === b.getMonth() ? `${MONN[a.getMonth()]} ${a.getFullYear()}` : `${MONN[a.getMonth()].slice(0,3)} – ${MONN[b.getMonth()].slice(0,3)} ${b.getFullYear()}`;
-  $('#cNote').textContent = !APP ? 'Події видно лише в програмі' : !calUrls().length ? 'Підключи календар у Налаштуваннях' : icsErr && !icsEvents ? 'Не вдалося завантажити календар' : icsErr ? 'Не вдалося завантажити: ' + icsErr.replace(/:[^;]*/g, '') : '';
+  $('#cNote').textContent = !APP ? 'Події видно лише в програмі' : !calUrls().length && !gOn ? 'Підключи календар у Налаштуваннях' : icsErr && !icsEvents ? 'Не вдалося завантажити календар' : icsErr ? 'Не вдалося завантажити: ' + icsErr.replace(/:[^;]*/g, '') : '';
   $('#cHead').innerHTML = '<div></div>' + days.map((d) => `<div class="cd ${+d === +t ? 'today' : ''}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('');
   const per = days.map((d) => eventsOn(d));
   $('#cAll').innerHTML = '<div class="hint" style="font-size:10.5px;padding:4px 6px 0 0;text-align:right">весь<br>день</div>' + per.map((evs) => `<div class="ad">${evs.filter((e) => e.all).map((e) => `<div class="cad" title="${esc(e.title)}" style="background:${calC(e)[1]};${e.pending ? 'opacity:.6' : ''}">${esc(e.title)}</div>`).join('')}</div>`).join('');
@@ -933,10 +958,55 @@ $('#evDlg').addEventListener('close', () => {
   const f = (d) => ymd(d) + (all ? '' : 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '00');
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(st) + '%2F' + f(en) + '&ctz=' + encodeURIComponent(tz) + ($('#eDesc').value.trim() ? '&details=' + encodeURIComponent($('#eDesc').value.trim()) : '');
+  if (gOn) {
+    const tzs = Intl.DateTimeFormat().resolvedOptions().timeZone, iso = (d) => ymd(d).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+    const loc = (d) => iso(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':00';
+    const body = { summary: title, description: $('#eDesc').value.trim() || undefined, start: all ? { date: iso(st) } : { dateTime: loc(st), timeZone: tzs }, end: all ? { date: iso(en) } : { dateTime: loc(en), timeZone: tzs } };
+    const pid = uid(); (D.pending = D.pending || []).push({ id: pid, title, st: +st, en: all ? null : +en, all, created: Date.now() });
+    renderWeek(); if ($('#calDlg').open) renderCal();
+    inv('google_api', { method: 'POST', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(D.settings.gDef || 'primary')}/events`, body: JSON.stringify(body) })
+      .then(() => { setState('Подію додано в Google Календар'); loadIcs(true); })
+      .catch((err) => { D.pending = D.pending.filter((p) => p.id !== pid); save(); renderWeek(); if ($('#calDlg').open) renderCal(); if (String(err) === 'relogin') gNeedLogin(); setState('Не вдалося додати подію: ' + err, true); });
+    return;
+  }
   (D.pending = D.pending || []).push({ id: uid(), title, st: +st, en: all ? null : +en, all, created: Date.now() });
   save(); renderWeek(); if ($('#calDlg').open) renderCal();
   if (APP) inv('plugin:opener|open_url', { url }).catch(() => {}); else window.open(url, '_blank');
 });
+
+/* ---------- підключення Google ---------- */
+let gOn = false;
+function gUi() {
+  if (!APP) return;
+  $('#gBox').hidden = false; $('#gOff').hidden = gOn; $('#gOnBox').hidden = !gOn;
+  $('#eHint').textContent = gOn ? 'Подія одразу запишеться у твій Google Календар.' : 'Відкриється Google Календар із заповненою подією, там натисни «Зберегти». У хабі подія з\'явиться одразу (з пунктирною рамкою, поки Google її не підтягне).';
+  $('#eOk').textContent = gOn ? 'Додати' : 'Додати в Google Календар';
+  const cs = D.settings.gcals || [];
+  $('#gCals').innerHTML = cs.map((c, i) => `<label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-weight:500;font-size:14px"><input type="checkbox" data-gc="${i}" ${c.on ? 'checked' : ''} style="width:18px;height:18px"><span style="width:10px;height:10px;border-radius:3px;background:${CAL_C[cs.filter((x) => x.on).indexOf(c) % CAL_C.length]?.[1] || '#bbb'}"></span>${esc(c.name)}</label>`).join('') || '<p class="hint">Завантажую список календарів…</p>';
+  $('#gDef').innerHTML = cs.filter((c) => c.write).map((c) => `<option value="${esc(c.id)}" ${c.id === (D.settings.gDef || '') ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+}
+async function gLoadCals() {
+  try {
+    const items = JSON.parse(await inv('google_api', { method: 'GET', url: 'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250' })).items || [];
+    const old = D.settings.gcals || [];
+    D.settings.gcals = items.map((it) => { const o = old.find((x) => x.id === it.id); return { id: it.id, name: it.summaryOverride || it.summary || it.id, on: o ? o.on : !!(it.primary || it.selected), write: it.accessRole === 'owner' || it.accessRole === 'writer' }; });
+    if (!D.settings.gDef || !D.settings.gcals.some((c) => c.id === D.settings.gDef)) { const p = items.find((x) => x.primary); D.settings.gDef = p ? p.id : (D.settings.gcals.find((c) => c.write) || {}).id; }
+    save(); gUi(); loadIcs(true);
+  } catch (e) { if (String(e) === 'relogin') gNeedLogin(); else setState('Google: ' + e, true); }
+}
+function gNeedLogin() { gOn = false; gUi(); setState('Підключи Google знову в Налаштуваннях', true); }
+if (APP) {
+  inv('google_status').then((v) => { gOn = !!v; gUi(); if (gOn) { if (!(D.settings.gcals || []).length) gLoadCals(); else loadIcs(true); } }).catch(() => {});
+  $('#gLogin').addEventListener('click', async () => {
+    $('#gMsg').textContent = 'Відкрив браузер: увійди в Google і дозволь доступ…'; $('#gLogin').disabled = true;
+    try { await inv('google_login', { clientId: $('#gId').value, clientSecret: $('#gSec').value }); gOn = true; $('#gId').value = $('#gSec').value = ''; $('#gMsg').textContent = ''; gUi(); gLoadCals(); }
+    catch (e) { $('#gMsg').textContent = 'Не вийшло: ' + e; }
+    $('#gLogin').disabled = false;
+  });
+  $('#gOut').addEventListener('click', async () => { if (!(await askConfirm('Відключити хаб від Google? Події з Google зникнуть з хаба, поки не підключиш знову.', 'Відключити'))) return; await inv('google_logout').catch(() => {}); gOn = false; gUi(); loadIcs(true); });
+  $('#gCals').addEventListener('change', (e) => { const i = e.target.dataset.gc; if (i == null) return; D.settings.gcals[+i].on = e.target.checked; save(); gUi(); loadIcs(true); });
+  $('#gDef').addEventListener('change', () => { D.settings.gDef = $('#gDef').value; save(); });
+}
 
 function render() { renderSpheres(); renderMain(); renderStickers(); renderLinks(); renderWeek(); renderTrash(); }
 
