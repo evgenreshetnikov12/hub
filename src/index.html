@@ -163,6 +163,13 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.lhead{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 6px 0 12px;border-radius:10px;font-size:14px;text-align:left}
+.lhead b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lhead .lc{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.75);border-radius:99px;padding:1px 7px}
+.lhead .lplus{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:700}
+.lg-work .lhead{background:#DCE5FA;color:#16306E}.lg-idea .lhead{background:#FBE8C5;color:#5E3B00}
+.lhead:hover{filter:brightness(.97)}
+.lgrp{padding:8px!important;gap:6px!important}.lgrp .lrow{min-height:32px;padding:2px 2px 2px 10px}
 .trashbtn{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:#6B5A36;text-transform:none;letter-spacing:0;font-size:13px}
 .trashbtn span:empty{display:none}.trashbtn span{background:rgba(255,255,255,.7);border-radius:99px;padding:1px 7px;font-size:11.5px}
 .trow{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px}
@@ -341,6 +348,16 @@ html.mono,html.mono body{height:100%;overflow:hidden}
 <dialog id="askDlg" style="max-width:380px">
   <p id="askText" style="margin:0 0 16px;font-size:15px;line-height:1.45"></p>
   <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="pill" id="askNo" style="box-shadow:none;background:var(--soft)">Скасувати</button><button type="button" class="pill" id="askYes" style="box-shadow:none;background:#B3261E;color:#fff">Видалити</button></div>
+</dialog>
+<dialog id="slDlg" style="max-width:420px">
+  <form class="slform" data-form="link" data-kind="work" id="slForm">
+    <h2 id="slTitle">Нове посилання</h2>
+    <label for="slName">Назва</label><input id="slName" placeholder="Наприклад: Концепти служіння" autocomplete="off">
+    <label for="slUrl">Адреса або шлях до папки</label><input id="slUrl" placeholder="https://… або C:\\Папка" autocomplete="off">
+    <div id="slPick" class="pickrow" hidden style="margin-top:8px"><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
+    <label for="slNote">Коротко, про що (необовʼязково)</label><input id="slNote" autocomplete="off">
+    <div class="dbtn"><button type="button" id="slCancel">Скасувати</button><button class="pri">Додати</button></div>
+  </form>
 </dialog>
 <dialog id="wxDlg" style="max-width:560px">
   <form method="dialog">
@@ -614,6 +631,13 @@ function renderSpheres() {
       <span class="ct">${s.tasks.filter((t) => tStatus(t) !== 'done').length}</span>
     </button>`).join('');
 }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lnew]'); if (!b) return;
+  const k = b.dataset.lnew; $('#slForm').dataset.kind = k; $('#slForm').reset();
+  $('#slTitle').textContent = k === 'work' ? 'Нове посилання · Для роботи' : 'Нове посилання · Ідеї та референси';
+  $('#slPick').hidden = !APP; $('#slDlg').showModal(); $('#slName').focus();
+});
+$('#slCancel').addEventListener('click', () => $('#slDlg').close());
 const openL = {};
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ltog]'); if (!b) return; const g = b.closest('.lgrp'); const k = b.dataset.ltog; openL[k] = !g.classList.contains('open'); g.classList.toggle('open', openL[k]); if (openL[k]) g.querySelector('.lform input').focus(); });
 function renderMain() {
@@ -646,22 +670,15 @@ function renderMain() {
       <section class="box mlinks"><h3>Посилання сфери</h3>
         <div class="lgrid">${[['work', 'Для роботи', 'те, чим користуєшся напряму', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'],
           ['idea', 'Ідеї та референси', 'натхнення, концепти, цікаве', '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>']].map(([k, title, sub, ic]) => `
-          <div class="lgrp lg-${k} ${openL[k] || !s.links.some((l) => (l.kind || 'work') === k) ? 'open' : ''}">
-              <div class="lgh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><b>${title}</b><span class="hint">${sub}</span><button type="button" class="ghost ltog" data-ltog="${k}" style="margin-left:auto" title="Додати посилання">+ Додати</button></div>
-              <form class="add lform" data-form="link" data-kind="${k}">
-                <input placeholder="Назва" aria-label="Назва посилання">
-                <input placeholder="https://… або шлях" aria-label="Адреса">
-                <div class="lbar"><input placeholder="Опис (необовʼязково)" aria-label="Опис">
-                ${APP ? `<button type="button" class="ib" data-pick="1" title="Папка з компа" aria-label="Папка з компа">${FOLDER_IC}</button><button type="button" class="ib" data-pick="0" title="Файл з компа" aria-label="Файл з компа"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></button>` : ''}
-                <button class="ib go" title="Додати" aria-label="Додати">+</button></div>
-              </form>
+          <div class="lgrp lg-${k}">
+              <button type="button" class="lhead" data-lnew="${k}" title="Додати посилання: ${title}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><b>${title}</b><span class="lc">${s.links.filter((l) => (l.kind || 'work') === k).length}</span><span class="lplus">+</span></button>
             <div style="display:flex;flex-direction:column;gap:5px">
             ${s.links.filter((l) => (l.kind || 'work') === k).map((l) => `<div class="lrow" data-id="${l.id}">
-              <a ${linkAttrs(l.url)} style="flex:1;min-width:0;display:flex;flex-direction:column;color:var(--ink)">
-                <span style="font-weight:600">${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</span>
-                <span class="hint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.note ? l.note : host(l.url))}</span></a>
+              <a ${linkAttrs(l.url)} title="${esc(l.note ? l.note + ' · ' + l.url : l.url)}" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;color:var(--ink);white-space:nowrap;overflow:hidden">
+                <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:70%">${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</span>
+                <span class="hint" style="overflow:hidden;text-overflow:ellipsis;font-size:11.5px">${esc(l.note ? l.note : host(l.url))}</span></a>
               <button class="x" data-act="mvLink" aria-label="Перенести" title="${k === 'work' ? 'Перенести в ідеї' : 'Перенести в робочі'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
-              ${xBtn('delLink', 'Видалити посилання')}</div>`).join('') || '<div class="lempty">Поки порожньо</div>'}
+              ${xBtn('delLink', 'Видалити посилання')}</div>`).join('') || '<div class="lempty">Натисни кнопку вище, щоб додати</div>'}
             </div>
           </div>`).join('')}</div>
       </section>
@@ -1129,8 +1146,10 @@ document.addEventListener('submit', (e) => {
   const s = cur(); const kind = f.dataset.form;
   if (kind === 'task') s.tasks.push({ id: uid(), text: v, done: false, status: 'todo' });
   if (kind === 'note') s.notes.push({ id: uid(), text: v });
-  if (kind === 'link') { const i3 = f.querySelectorAll('input')[2]; s.links.push({ id: uid(), name: v, url: i2.value.trim(), note: i3.value.trim(), kind: f.dataset.kind || 'work' }); }
-  save(); renderSpheres(); renderMain(); $(`#main [data-form="${kind}"] input`).focus();
+  if (kind === 'link') { if (!i2.value.trim()) return i2.focus(); const i3 = f.querySelectorAll('input')[2]; s.links.push({ id: uid(), name: v, url: i2.value.trim(), note: i3.value.trim(), kind: f.dataset.kind || 'work' }); }
+  save(); renderSpheres(); renderMain();
+  if (f.id === 'slForm') { f.reset(); $('#slDlg').close(); return; }
+  $(`#main [data-form="${kind}"] input`).focus();
 });
 document.addEventListener('focusout', (e) => {
   const el = e.target.closest('[data-edit]'); if (!el) return;
