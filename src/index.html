@@ -13,7 +13,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
 h1,h2,h3{margin:0}
-.wrap{min-height:100vh;padding:20px;display:flex;flex-direction:column;gap:18px}
+.wrap{padding:20px;display:flex;flex-direction:column;gap:18px}
 .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 header h1{font-size:26px;font-weight:800;letter-spacing:-.4px}
@@ -101,7 +101,7 @@ aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px
 .cal{width:100%;height:330px;border:0;border-radius:12px;background:var(--soft)}
 .hint{font-size:12.5px;color:var(--mute);line-height:1.4}
 .ghost{color:var(--blue);font-size:13px;font-weight:600;padding:4px 2px}
-.stks{position:relative;min-height:360px;border-radius:14px;background-image:radial-gradient(rgba(0,0,0,.09) 1px,transparent 1px);background-size:22px 22px;overflow:hidden}
+.stks{position:relative;min-height:240px;border-radius:14px;background-image:radial-gradient(rgba(0,0,0,.09) 1px,transparent 1px);background-size:22px 22px;overflow:hidden}
 .stk{position:absolute;width:200px}
 .grip{cursor:grab;touch-action:none}
 .ghead{display:flex;align-items:center;gap:2px;margin:-4px -8px 0 -8px;min-height:28px}
@@ -146,6 +146,15 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .zone{border-radius:22px;padding:16px;border:1px solid rgba(0,0,0,.07);display:flex;flex-direction:column;gap:12px}
 .zh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#3D3A35;padding:0 2px}
 .zh .zx{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+html.mono,html.mono body{height:100%;overflow:hidden}
+.mono .wrap{box-sizing:border-box;overflow:hidden}
+.mono .row{flex-wrap:nowrap;align-items:stretch;min-height:0}
+.mono .row.top{flex:1 1 0}
+.mono .row.bot{flex:0 0 36%}
+.mono nav,.mono main,.mono aside,.mono .z-lnk{min-height:0;overflow-y:auto;overflow-x:hidden}
+.mono .z-stk{min-height:0;overflow:hidden}
+.mono .stks{flex:1 1 0;min-height:0;height:auto!important;overflow:auto}
+.mono ::-webkit-scrollbar{width:8px;height:8px}.mono ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:8px}.mono ::-webkit-scrollbar-track{background:transparent}
 .z-sph{background:#ECE8F6}.z-day{background:#E4ECFA}.z-stk{background:#EFE5CF}.z-lnk{background:#E3F1E8}
 .z-day .card,.z-lnk .card{box-shadow:none}
 .row{gap:22px}
@@ -201,7 +210,7 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     <button id="pickFolder">Обрати папку</button>
   </div>
 
-  <div class="row">
+  <div class="row top">
     <nav aria-label="Сфери" class="zone z-sph">
       <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Сфери життя</div>
       <div id="spheres" style="display:flex;flex-direction:column;gap:9px"></div>
@@ -224,7 +233,7 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     </aside>
   </div>
 
-  <div class="row">
+  <div class="row bot">
     <section class="zone z-stk" style="flex:999 1 520px;min-width:0">
       <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2z"/><path d="M15 21v-6h6"/></svg>Швидкі думки</div>
       <form class="add" id="stkForm" style="width:100%;max-width:560px;align-self:center">
@@ -257,6 +266,7 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
     <label for="sCal">Google Календар: секретна адреса у форматі iCal</label>
     <input id="sCal" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
     <p class="hint">Де її взяти: Google Календар → Налаштування (шестерня) → зліва вибери свій календар → «Інтеграція календаря» → «Секретна адреса у форматі iCal» → скопіювати. Нікому її не показуй.</p>
+    <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sFit" style="width:20px;height:20px"> Вміщати все у вікно без прокрутки</label>
     <div id="sAutoRow" hidden><label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sAuto" style="width:20px;height:20px"> Запускати хаб разом з Windows</label></div>
     <label>Де лежать дані</label>
     <div style="display:flex;gap:8px;align-items:center"><span class="hint" id="sFolder" style="flex:1;word-break:break-all">не обрано</span><button type="button" class="ghost" id="sPick">Змінити</button></div>
@@ -576,7 +586,7 @@ function renderStickers() {
   const box = $('#stickers');
   D.stickers.forEach((k) => { if (k.x == null) { [k.x, k.y] = freeSpot(k); k.z = k.z || topZ() + 1; } });
   const W = boardW();
-  const H = Math.max(360, ...D.stickers.map((k) => k.y + SH + 60));
+  const H = Math.max(240, ...D.stickers.map((k) => k.y + SH + 60));
   box.style.height = H + 'px';
   const lay = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="${d ? 8 : 4}" y="${d ? 8 : 4}" width="12" height="12" rx="2" ${d ? '' : 'fill="currentColor" fill-opacity=".25"'}/><path d="${d ? 'M4 14V6a2 2 0 0 1 2-2h8' : 'M20 10v8a2 2 0 0 1-2 2h-8'}"/></svg>`;
   box.innerHTML = D.stickers.map((k) => `
@@ -1038,13 +1048,13 @@ $('#sCity').addEventListener('input', () => {
     } catch (e) { $('#sCityRes').innerHTML = '<span class="hint">Немає зʼєднання з сервісом погоди.</span>'; }
   }, 300);
 });
-function openSettings() { pickedPlace = null; $('#sCityRes').innerHTML = ''; showPicked(); $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
+function openSettings() { $('#sFit').checked = !D.settings.noFit; pickedPlace = null; $('#sCityRes').innerHTML = ''; showPicked(); $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
 $('#openSettings').onclick = openSettings;
 $('#settings').addEventListener('close', () => {
   if ($('#settings').returnValue !== 'ok') return;
   const cityV = $('#sCity').value.trim();
   if (pickedPlace) D.settings.place = pickedPlace; else if (!D.settings.place || D.settings.place.name !== cityV) D.settings.place = null;
-  D.settings.city = cityV; D.settings.cal = $('#sCal').value.trim();
+  D.settings.city = cityV; D.settings.cal = $('#sCal').value.trim(); D.settings.noFit = !$('#sFit').checked; refit();
   save(); renderWeek(); loadWeather(); loadIcs(true);
   if (APP) inv($('#sAuto').checked ? 'plugin:autostart|enable' : 'plugin:autostart|disable').catch(() => {});
 });
@@ -1068,6 +1078,21 @@ $('#sImport').onclick = () => $('#sFile').click();
 $('#sFile').onchange = async () => { const f = $('#sFile').files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d.spheres) throw 0; D = d; save(); render(); loadWeather(); $('#settings').close(); } catch (e) { alertBox('Це не файл хаба'); } };
 
 render(); loadWeather(); initDir().then(() => loadIcs());
+/* ---------- автомасштаб: усе вміщається у вікно без прокрутки ---------- */
+const wrapEl = document.querySelector('.wrap');
+let fitT = null;
+// «монолітний екран»: усе в одному вікні, без прокрутки сторінки; довгі зони гортаються всередині
+function fit() {
+  const on = !D.settings.noFit && innerWidth >= 900 && innerHeight >= 500;
+  document.documentElement.classList.toggle('mono', on);
+  if (!on) { document.body.style.zoom = ''; wrapEl.style.height = ''; return; }
+  const z = Math.max(0.72, Math.min(1, innerWidth / 1500, innerHeight / 940));
+  document.body.style.zoom = z;
+  wrapEl.style.height = (innerHeight / z) + 'px';
+}
+const refit = () => { clearTimeout(fitT); fitT = setTimeout(() => { fit(); renderStickers(); }, 80); };
+addEventListener('resize', refit);
+fit();
 // вибір папки/файлу з компа для посилання
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-pick]'); if (!b || !APP) return;
