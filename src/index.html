@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мій хаб</title>
 <style>
-:root{--bg:#EFEDE8;--card:#fff;--soft:#F7F6F2;--ink:#1E1E1C;--mute:#5E5B55;--blue:#2F5BD3;--sh:0 1px 2px rgba(0,0,0,.06)}
+:root{--bg:#F5F3EF;--card:#fff;--soft:#F7F6F2;--ink:#1E1E1C;--mute:#5E5B55;--blue:#2F5BD3;--sh:0 1px 2px rgba(0,0,0,.06)}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Inter,system-ui,sans-serif;font-size:15px}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -20,14 +21,14 @@ header h1{font-size:26px;font-weight:800;letter-spacing:-.4px}
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;background:var(--card);box-shadow:var(--sh)}
 .save{font-size:13px;color:var(--mute)}
 .save.warn{color:#B3261E;font-weight:600}
-nav{flex:1 1 240px;max-width:280px;display:flex;flex-direction:column;gap:9px}
+nav{flex:1 1 290px;max-width:320px;display:flex;flex-direction:column;gap:9px}
 .lbl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.8px;padding:0 4px}
-.sph{display:flex;align-items:center;gap:12px;min-height:60px;width:100%;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:var(--sh);text-align:left;border:2px solid transparent}
+.sph{display:flex;align-items:center;gap:12px;min-height:60px;width:100%;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:none;text-align:left;border:2px solid transparent}
 .sph .dot{width:12px;height:12px;border-radius:4px;flex:none}
 .sph .nm{font-weight:700;font-size:15px}.sph .sb{font-size:12.5px;color:var(--mute)}
 .sph .ct{margin-left:auto;font-size:12px;font-weight:700;background:var(--soft);border-radius:99px;padding:3px 9px}
-.dashed{min-height:44px;border:1.5px dashed #B9B5AC;border-radius:14px;color:var(--mute)}
-main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:20px;padding:22px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:16px}
+.dashed{min-height:44px;border:1.5px dashed #A9A2BE;border-radius:14px;color:var(--mute)}
+main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:22px;padding:22px;border:1px solid rgba(0,0,0,.07);border-top-width:8px;box-shadow:0 2px 10px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:16px}
 .mh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .mh h2{font-size:22px;font-weight:800}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
@@ -48,7 +49,7 @@ main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:20px;padd
 .note .x{position:absolute;top:4px;right:4px}
 .links{display:flex;flex-wrap:wrap;gap:6px}
 .lnk{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:0 4px 0 12px;background:#fff;border-radius:99px}
-aside{flex:1 1 300px;max-width:350px;display:flex;flex-direction:column;gap:14px}
+aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px}
 .wx{background:var(--blue);color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .wx .t{font-size:42px;font-weight:800;line-height:1}
 .wx .fc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -71,7 +72,7 @@ aside{flex:1 1 300px;max-width:350px;display:flex;flex-direction:column;gap:14px
 .stk .ft{display:flex;align-items:center;justify-content:space-between}
 .stk .sw{display:flex;gap:4px}
 .stk .sw button{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(0,0,0,.2)}
-.ulink{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 4px 0 10px;border-radius:10px;background:var(--soft)}
+.ulink{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 4px 0 10px;border-radius:10px;background:#fff}
 .ulink a{flex:1;color:var(--ink);font-weight:500}
 .ic{width:26px;height:26px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
 dialog{border:0;border-radius:18px;padding:22px;max-width:440px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -84,6 +85,12 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .dbtn .pri{background:var(--ink);color:#fff}
 .banner{background:#FFF4CC;border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .banner button{height:38px;padding:0 14px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600}
+.zone{border-radius:22px;padding:16px;border:1px solid rgba(0,0,0,.07);display:flex;flex-direction:column;gap:12px}
+.zh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#3D3A35;padding:0 2px}
+.zh .zx{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.z-sph{background:#ECE8F6}.z-day{background:#E4ECFA}.z-stk{background:#EFE5CF}.z-lnk{background:#E3F1E8}
+.z-day .card,.z-lnk .card{box-shadow:none}
+.row{gap:22px}
 </style>
 </head>
 <body>
@@ -110,45 +117,44 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
   </div>
 
   <div class="row">
-    <nav aria-label="Сфери">
-      <div class="lbl">Сфери життя</div>
+    <nav aria-label="Сфери" class="zone z-sph">
+      <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Сфери життя</div>
       <div id="spheres" style="display:flex;flex-direction:column;gap:9px"></div>
       <button class="dashed" id="addSphere">+ Додати сферу</button>
     </nav>
 
     <main id="main"></main>
 
-    <aside>
+    <aside class="zone z-day">
+      <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Мій день</div>
       <section class="wx" id="weather" aria-live="polite"></section>
       <section class="card">
         <div class="ch"><h2>Тиждень</h2><span class="hint" id="weekRange"></span></div>
         <div class="wk" id="week"></div>
       </section>
       <section class="card">
-        <div class="ch"><h2 id="dayTitle">Сьогодні</h2><a class="ghost" href="https://calendar.google.com" target="_blank" rel="noopener">Відкрити Google Календар</a></div>
+        <div class="ch"><h2 id="dayTitle">Сьогодні</h2><a class="ghost" href="https://calendar.google.com" target="_blank" rel="noopener">Google Календар ↗</a></div>
         <div id="calBox"></div>
       </section>
     </aside>
   </div>
 
   <div class="row">
-    <section style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px">
-      <div class="ch" style="flex-wrap:wrap">
-        <h2 style="font-size:18px;font-weight:800">Швидкі думки</h2>
-        <form class="add" id="stkForm" style="flex:1 1 280px;max-width:460px">
-          <label for="stkIn" style="position:absolute;left:-9999px">Нова думка</label>
-          <input id="stkIn" placeholder="Записати думку і натиснути Enter…" autocomplete="off" style="box-shadow:var(--sh)">
-          <button>Наліпити</button>
-        </form>
-      </div>
+    <section class="zone z-stk" style="flex:999 1 520px;min-width:0">
+      <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2z"/><path d="M15 21v-6h6"/></svg>Швидкі думки</div>
+      <form class="add" id="stkForm" style="width:100%;max-width:560px;align-self:center">
+        <label for="stkIn" style="position:absolute;left:-9999px">Нова думка</label>
+        <input id="stkIn" placeholder="Записати думку і натиснути Enter…" autocomplete="off" style="height:46px;box-shadow:var(--sh)">
+        <button style="height:46px">Наліпити</button>
+      </form>
       <div class="stks" id="stickers"></div>
     </section>
-    <section class="card" style="flex:1 1 300px;max-width:350px">
-      <h2>Корисні посилання</h2>
+    <section class="zone z-lnk" style="flex:1 1 300px;max-width:350px">
+      <div class="zh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Корисні посилання</div>
       <div id="ulinks" style="display:flex;flex-direction:column;gap:6px"></div>
       <form class="add" id="ulForm">
-        <input id="ulName" placeholder="Назва" style="background:var(--soft)" aria-label="Назва посилання">
-        <input id="ulUrl" placeholder="https://…" style="background:var(--soft)" aria-label="Адреса посилання">
+        <input id="ulName" placeholder="Назва" aria-label="Назва посилання">
+        <input id="ulUrl" placeholder="https://…" aria-label="Адреса посилання">
         <button aria-label="Додати посилання">+</button>
       </form>
     </section>
@@ -320,7 +326,7 @@ function renderSpheres() {
     </button>`).join('');
 }
 function renderMain() {
-  const s = cur(); const m = $('#main');
+  const s = cur(); const m = $('#main'); m.style.borderTopColor = s ? s.color : '';
   if (!s) { m.innerHTML = '<p class="hint">Додай першу сферу зліва.</p>'; return; }
   m.innerHTML = `
     <div class="mh"><span style="width:18px;height:18px;border-radius:6px;background:${esc(s.color)}"></span>
