@@ -1045,7 +1045,7 @@ document.addEventListener('click', (e) => {
   if (act === 'delNote') { const n = s.notes.find((x) => x.id === id); const t = (n && n.text || '').trim(); askConfirm(`Видалити нотатку${t ? ` «${t.length > 60 ? t.slice(0, 60) + '…' : t}»` : ''}?`).then((ok) => { if (!ok) return; s.notes = s.notes.filter((x) => x.id !== id); save(); renderMain(); }); return; }
   if (act === 'delLink') s.links = s.links.filter((x) => x.id !== id);
   if (act === 'mvLink') { const l = s.links.find((x) => x.id === id); l.kind = (l.kind || 'work') === 'work' ? 'idea' : 'work'; }
-  if (act === 'delStk') { trashStk(id); renderTrash(); }
+  if (act === 'delStk') { const k = D.stickers.find((x) => x.id === id); const t = k ? (k.title || plain(k)) : ''; askConfirm(`Зняти стікер${t ? ` «${t.length > 50 ? t.slice(0, 50) + '…' : t}»` : ''}? Він полежить у кошику 30 днів.`, 'Зняти').then((ok) => { if (!ok) return; trashStk(id); save(); renderStickers(); renderTrash(); }); return; }
   if (act === 'stkTitle') { editTitle = id; renderStickers(); const i = $('.stitle-in'); if (i) { i.focus(); i.select(); } return; }
   if (act === 'zUp') D.stickers.find((x) => x.id === id).z = topZ() + 1;
   if (act === 'zDown') { const lo = D.stickers.reduce((m, k) => Math.min(m, k.z || 1), Infinity); D.stickers.forEach((k) => { k.z = (k.z || 1) + 1; }); D.stickers.find((x) => x.id === id).z = Math.max(1, lo); }
