@@ -64,6 +64,7 @@ main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:22px;padd
 .lgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:4px}.lgh b{font-size:14px}
 .lrow{display:flex;align-items:center;gap:4px;min-height:48px;padding:4px 4px 4px 12px;border-radius:10px;background:var(--soft)}
 .lrow:hover .x{opacity:1}.lrow a:hover{text-decoration:none}.lrow a:hover span:first-child{text-decoration:underline}
+.pickrow{display:flex;gap:14px;flex-wrap:wrap}.pickrow .ghost{display:inline-flex;align-items:center;gap:5px;font-size:12.5px}
 .lform{display:grid;grid-template-columns:1fr 1fr 40px;gap:6px}.lform input{background:var(--soft)}
 .lnk{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:0 4px 0 12px;background:#fff;border-radius:99px}
 aside{flex:1 1 310px;max-width:370px;display:flex;flex-direction:column;gap:14px}
@@ -221,6 +222,7 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
         <input id="ulUrl" placeholder="https://…" aria-label="Адреса посилання">
         <button aria-label="Додати посилання">+</button>
       </form>
+      <div id="ulPick" class="pickrow" hidden><button type="button" class="ghost" data-pick="1">Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>
     </section>
   </div>
 </div>
@@ -327,7 +329,11 @@ const stkHtml = (k) => k.html != null ? cleanHtml(k.html) : esc(k.text);
 const uid = () => Math.random().toString(36).slice(2, 9);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const host = (u) => { try { return new URL(safeUrl(u)).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+const isLocal = (u) => /^([a-zA-Z]:[\\/]|\\\\)/.test(String(u || '').trim());
+const linkAttrs = (u) => isLocal(u) ? `href="#" data-local="${esc(u)}" title="${esc(u)}"` : `href="${esc(safeUrl(u))}" target="_blank" rel="noopener"`;
+const FOLDER_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-2px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const pickRow = '<div class="pickrow"><button type="button" class="ghost" data-pick="1">' + FOLDER_IC + ' Папка з компа</button><button type="button" class="ghost" data-pick="0">Файл з компа</button></div>';
+const host = (u) => { if (isLocal(u)) { const parts = String(u).replace(/[\\/]+$/, '').split(/[\\/]/); return 'На компі: …\\' + parts.slice(-2).join('\\'); } try { return new URL(safeUrl(u)).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
 const safeUrl = (u) => { u = String(u || '').trim(); if (!u) return '#'; if (!/^[a-z]+:/i.test(u)) u = 'https://' + u; return /^(https?|obsidian|mailto|tg):/i.test(u) ? u : '#'; };
 
 const mk = (name, sub, color) => ({ id: uid(), name, sub, color, tasks: [], notes: [], links: [] });
@@ -405,7 +411,7 @@ async function pickDir() {
 }
 async function initDir() {
   if (APP) {
-    $('#sAppFolder').hidden = false; $('#sAppHint').hidden = false;
+    $('#sAppFolder').hidden = false; $('#ulPick').hidden = false; renderMain(); $('#sAppHint').hidden = false;
     try { $('#sFolder').textContent = await inv('data_folder'); } catch (e) {}
     try {
       const txt = await inv('load_data');
@@ -503,14 +509,15 @@ function renderMain() {
           <div class="lgrp">
             <div class="lgh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><b>${title}</b><span class="hint" style="flex-basis:100%">${sub}</span></div>
             ${s.links.filter((l) => (l.kind || 'work') === k).map((l) => `<div class="lrow" data-id="${l.id}">
-              <a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" style="flex:1;min-width:0;display:flex;flex-direction:column;color:var(--ink)">
-                <span style="font-weight:600">${esc(l.name)}</span>
+              <a ${linkAttrs(l.url)} style="flex:1;min-width:0;display:flex;flex-direction:column;color:var(--ink)">
+                <span style="font-weight:600">${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</span>
                 <span class="hint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.note ? l.note : host(l.url))}</span></a>
               <button class="x" data-act="mvLink" aria-label="Перенести" title="${k === 'work' ? 'Перенести в ідеї' : 'Перенести в робочі'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
               ${xBtn('delLink', 'Видалити посилання')}</div>`).join('') || '<span class="hint" style="padding:2px">Поки порожньо</span>'}
             <form class="add lform" data-form="link" data-kind="${k}">
-              <input placeholder="Назва" aria-label="Назва посилання"><input placeholder="https://…" aria-label="Адреса">
+              <input placeholder="Назва" aria-label="Назва посилання"><input placeholder="https://… або шлях до папки" aria-label="Адреса">
               <input placeholder="Коротко, про що (необовʼязково)" aria-label="Опис" style="grid-column:1/-1"><button style="grid-row:1;grid-column:3">+</button>
+              ${APP ? pickRow.replace('class="pickrow"', 'class="pickrow" style="grid-column:1/-1"') : ''}
             </form>
           </div>`).join('')}</div>
       </section>
@@ -570,7 +577,7 @@ document.addEventListener('pointerup', () => {
 function renderLinks() {
   $('#ulinks').innerHTML = D.links.map((l) => {
     const h = [...l.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
-    return `<div class="ulink" data-id="${l.id}"><span class="ic" style="background:hsl(${h} 55% 42%)">${esc([...l.name][0] || '•')}</span><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>${xBtn('delUl', 'Видалити посилання')}</div>`;
+    return `<div class="ulink" data-id="${l.id}"><span class="ic" style="background:hsl(${h} 55% 42%)">${esc([...l.name][0] || '•')}</span><a ${linkAttrs(l.url)}>${isLocal(l.url) ? FOLDER_IC + ' ' : ''}${esc(l.name)}</a>${xBtn('delUl', 'Видалити посилання')}</div>`;
   }).join('');
 }
 const DN = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
@@ -999,6 +1006,24 @@ $('#sImport').onclick = () => $('#sFile').click();
 $('#sFile').onchange = async () => { const f = $('#sFile').files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d.spheres) throw 0; D = d; save(); render(); loadWeather(); $('#settings').close(); } catch (e) { alertBox('Це не файл хаба'); } };
 
 render(); loadWeather(); initDir().then(() => loadIcs());
+// вибір папки/файлу з компа для посилання
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-pick]'); if (!b || !APP) return;
+  e.preventDefault();
+  const form = b.closest('form') || $('#ulForm');
+  const p = await inv('pick_path', { folder: b.dataset.pick === '1' }).catch(() => null); if (!p) return;
+  const ins = form.querySelectorAll('input');
+  ins[1].value = p;
+  if (!ins[0].value.trim()) ins[0].value = p.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+  ins[0].focus();
+});
+// локальні папки й файли відкриваються в Провіднику
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-local]'); if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!APP) { setState('Папки з компа відкриваються лише в програмі', true); return; }
+  inv('open_local', { path: a.dataset.local }).catch((err) => setState(String(err), true));
+}, true);
 // у програмі зовнішні посилання відкриваються у звичайному браузері
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href]'); if (!a || !APP) return;

@@ -132,6 +132,26 @@ fn app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
+/// Вибір папки або файлу на компі для посилання.
+#[tauri::command]
+async fn pick_path(app: AppHandle, folder: bool) -> Result<Option<String>, String> {
+    let d = app.dialog().file().set_title(if folder { "Вибери папку" } else { "Вибери файл" });
+    let picked = if folder { d.blocking_pick_folder() } else { d.blocking_pick_file() };
+    match picked {
+        Some(fp) => Ok(Some(fp.into_path().map_err(|e| e.to_string())?.to_string_lossy().into_owned())),
+        None => Ok(None),
+    }
+}
+
+/// Відкриває локальну папку чи файл у Провіднику / програмі за замовчуванням.
+#[tauri::command]
+fn open_local(app: AppHandle, path: String) -> Result<(), String> {
+    if !PathBuf::from(&path).exists() {
+        return Err("Такої папки чи файлу вже немає".into());
+    }
+    app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -149,7 +169,7 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }
