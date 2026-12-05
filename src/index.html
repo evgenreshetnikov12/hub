@@ -163,6 +163,9 @@ dialog input{width:100%;height:40px;border:1px solid #D6D2CA;border-radius:10px;
 .mono .sph{min-height:46px;padding:6px 12px}.mono #spheres{gap:7px!important}.mono nav{gap:7px}.mono .dashed{min-height:38px}
 .mono .wrap{gap:14px;padding:14px 18px}.mono .zone{padding:12px 14px;gap:9px}
 .ltog{font-size:13px}
+.gacc{background:#fff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.gah{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.gah b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcl{display:flex!important;align-items:center;gap:8px;margin:0!important;color:var(--ink)!important;font-weight:500!important;font-size:14px!important}.gcl input{width:18px;height:18px;flex:none}
 .dghost{position:fixed!important;z-index:1000;pointer-events:none;transform:rotate(2deg);box-shadow:0 12px 30px rgba(0,0,0,.22)!important;opacity:.95;margin:0}
 .drag{display:none!important}
 .dph{border:2px dashed #9DB2EA;border-radius:10px;background:rgba(47,91,211,.06);flex:none}
@@ -319,10 +322,11 @@ html.mono,html.mono body{height:100%;overflow:hidden}
         <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><button type="button" class="pill" id="gLogin" style="box-shadow:none;background:var(--ink);color:#fff">Підключити Google</button><span class="hint" id="gMsg"></span></div>
       </div>
       <div id="gOnBox" hidden>
-        <p class="hint" style="margin:0 0 6px">Підключено ✓ Які календарі показувати в хабі:</p>
+        <p class="hint" style="margin:0 0 6px">Підключено ✓ Відміть, які календарі показувати в хабі:</p>
         <div id="gCals" style="display:flex;flex-direction:column;gap:4px"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><button type="button" class="ghost" id="gMore">+ Підключити ще один Google-акаунт (наприклад, робочий)</button><span class="hint" id="gMsg2"></span></div>
         <label for="gDef">Нові події додавати в</label><select id="gDef" style="width:100%;height:38px;border:1px solid #D6D2CA;border-radius:10px;padding:0 8px;background:#fff"></select>
-        <div style="margin-top:8px"><button type="button" class="ghost" id="gOut" style="color:#B3261E">Відключити Google</button></div>
+        <div style="margin-top:8px"><button type="button" class="ghost" id="gOut" style="color:#B3261E">Відключити всі акаунти</button></div>
       </div>
     </div>
     <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sFit" style="width:20px;height:20px"> Вміщати все у вікно без прокрутки</label>
@@ -942,19 +946,19 @@ const CAL_C = [['#E6ECFB', '#2F5BD3', '#D6E1FA', '#16306E'], ['#E3F4EA', '#1F9D5
 const calUrls = () => String(D.settings.cal || '').split(/\s+/).filter((u) => /^https:\/\//.test(u));
 const calC = (e) => CAL_C[(e.ci || 0) % CAL_C.length];
 async function loadIcs(force) {
-  const urls = calUrls(), gl = gOn ? (D.settings.gcals || []).filter((c) => c.on) : [], key = urls.join(' ') + '|' + gl.map((c) => c.id).join(' ');
+  const urls = calUrls(), gl = gOn ? (D.settings.gcals || []).filter((c) => c.on && gAccs.includes(c.acc)) : [], key = urls.join(' ') + '|' + gl.map((c) => c.acc + c.id).join(' ');
   if (!APP || (!urls.length && !gl.length)) { icsEvents = gOn ? [] : null; if (gOn) renderWeek(); return; }
   if (!force && key === icsUrl && Date.now() - icsAt < 15 * 60e3) return;
   const t0 = new Date(Date.now() - 60 * 864e5).toISOString(), t1 = new Date(Date.now() + 200 * 864e5).toISOString();
   const gd = (x) => x.dateTime ? { d: new Date(x.dateTime), allDay: false } : { d: new Date(x.date + 'T00:00:00'), allDay: true };
   const [gres, res] = await Promise.all([
-    Promise.allSettled(gl.map((c) => inv('google_api', { method: 'GET', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${encodeURIComponent(t0)}&timeMax=${encodeURIComponent(t1)}` }))),
+    Promise.allSettled(gl.map((c) => inv('google_api', { account: c.acc, method: 'GET', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${encodeURIComponent(t0)}&timeMax=${encodeURIComponent(t1)}` }))),
     Promise.allSettled(urls.map((url) => inv('fetch_ics', { url }))),
   ]);
   const all = [], errs = [];
   gres.forEach((r, ci) => {
     if (r.status === 'fulfilled') { try { (JSON.parse(r.value).items || []).forEach((it) => { if (it.status === 'cancelled' || !it.start) return; all.push({ uid: it.id, title: it.summary || '', start: gd(it.start), end: it.end ? gd(it.end) : null, ex: [], rrule: null, ci }); }); } catch (e) { errs.push(`${gl[ci].name}: ${e}`); } }
-    else { if (String(r.reason) === 'relogin') gNeedLogin(); errs.push(`${gl[ci].name}: ${r.reason}`); }
+    else { if (String(r.reason) === 'relogin') gNeedLogin(gl[ci].acc); errs.push(`${gl[ci].name}: ${r.reason}`); }
   });
   res.forEach((r, i) => {
     const ci = gl.length + i;
@@ -1065,9 +1069,9 @@ $('#evDlg').addEventListener('close', () => {
     const body = { summary: title, description: $('#eDesc').value.trim() || undefined, start: all ? { date: iso(st) } : { dateTime: loc(st), timeZone: tzs }, end: all ? { date: iso(en) } : { dateTime: loc(en), timeZone: tzs } };
     const pid = uid(); (D.pending = D.pending || []).push({ id: pid, title, st: +st, en: all ? null : +en, all, created: Date.now() });
     renderWeek(); if ($('#calDlg').open) renderCal();
-    inv('google_api', { method: 'POST', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(D.settings.gDef || 'primary')}/events`, body: JSON.stringify(body) })
+    const [dAcc, dCal] = gDefPair(); inv('google_api', { account: dAcc, method: 'POST', url: `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(dCal)}/events`, body: JSON.stringify(body) })
       .then(() => { setState('Подію додано в Google Календар'); loadIcs(true); })
-      .catch((err) => { D.pending = D.pending.filter((p) => p.id !== pid); save(); renderWeek(); if ($('#calDlg').open) renderCal(); if (String(err) === 'relogin') gNeedLogin(); setState('Не вдалося додати подію: ' + err, true); });
+      .catch((err) => { D.pending = D.pending.filter((p) => p.id !== pid); save(); renderWeek(); if ($('#calDlg').open) renderCal(); if (String(err) === 'relogin') gNeedLogin(dAcc); setState('Не вдалося додати подію: ' + err, true); });
     return;
   }
   (D.pending = D.pending || []).push({ id: uid(), title, st: +st, en: all ? null : +en, all, created: Date.now() });
@@ -1076,36 +1080,58 @@ $('#evDlg').addEventListener('close', () => {
 });
 
 /* ---------- підключення Google ---------- */
-let gOn = false;
+let gOn = false, gAccs = [], gHasClient = false;
+const gName = (acc) => (D.settings.gaccNames || {})[acc] || 'Google-акаунт';
+function gDefPair() {
+  const cs = (D.settings.gcals || []).filter((c) => c.write && gAccs.includes(c.acc));
+  const d = cs.find((c) => c.acc + '|' + c.id === D.settings.gDef) || cs.find((c) => c.primary) || cs[0];
+  return d ? [d.acc, d.id] : [gAccs[0], 'primary'];
+}
 function gUi() {
   if (!APP) return;
+  gOn = gAccs.length > 0;
   $('#gBox').hidden = false; $('#gOff').hidden = gOn; $('#gOnBox').hidden = !gOn;
+  $('#gId').placeholder = gHasClient ? 'Client ID (вже збережено)' : 'Client ID'; $('#gSec').placeholder = gHasClient ? 'Client secret (вже збережено)' : 'Client secret';
   $('#eHint').textContent = gOn ? 'Подія одразу запишеться у твій Google Календар.' : 'Відкриється Google Календар із заповненою подією, там натисни «Зберегти». У хабі подія з\'явиться одразу (з пунктирною рамкою, поки Google її не підтягне).';
   $('#eOk').textContent = gOn ? 'Додати' : 'Додати в Google Календар';
-  const cs = D.settings.gcals || [];
-  $('#gCals').innerHTML = cs.map((c, i) => `<label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-weight:500;font-size:14px"><input type="checkbox" data-gc="${i}" ${c.on ? 'checked' : ''} style="width:18px;height:18px"><span style="width:10px;height:10px;border-radius:3px;background:${CAL_C[cs.filter((x) => x.on).indexOf(c) % CAL_C.length]?.[1] || '#bbb'}"></span>${esc(c.name)}</label>`).join('') || '<p class="hint">Завантажую список календарів…</p>';
-  $('#gDef').innerHTML = cs.filter((c) => c.write).map((c) => `<option value="${esc(c.id)}" ${c.id === (D.settings.gDef || '') ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  const cs = (D.settings.gcals || []).filter((c) => gAccs.includes(c.acc)), on = cs.filter((c) => c.on);
+  $('#gCals').innerHTML = gAccs.map((acc) => `<div class="gacc"><div class="gah"><b>${esc(gName(acc))}</b><button type="button" class="ghost" data-gout="${acc}" style="color:#B3261E;font-size:12px">Відключити</button></div>
+    ${cs.filter((c) => c.acc === acc).map((c) => `<label class="gcl"><input type="checkbox" data-gc="${esc(acc + '|' + c.id)}" ${c.on ? 'checked' : ''}><span style="width:10px;height:10px;border-radius:3px;flex:none;background:${c.on ? CAL_C[on.indexOf(c) % CAL_C.length][1] : '#ccc'}"></span>${esc(c.name)}</label>`).join('') || '<p class="hint" style="margin:0">Завантажую список календарів…</p>'}</div>`).join('');
+  const [da, dc] = gDefPair();
+  $('#gDef').innerHTML = cs.filter((c) => c.write).map((c) => `<option value="${esc(c.acc + '|' + c.id)}" ${c.acc === da && c.id === dc ? 'selected' : ''}>${esc(c.name)}${gAccs.length > 1 ? ' · ' + esc(gName(c.acc)) : ''}</option>`).join('');
 }
 async function gLoadCals() {
-  try {
-    const items = JSON.parse(await inv('google_api', { method: 'GET', url: 'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250' })).items || [];
-    const old = D.settings.gcals || [];
-    D.settings.gcals = items.map((it) => { const o = old.find((x) => x.id === it.id); return { id: it.id, name: it.summaryOverride || it.summary || it.id, on: o ? o.on : !!(it.primary || it.selected), write: it.accessRole === 'owner' || it.accessRole === 'writer' }; });
-    if (!D.settings.gDef || !D.settings.gcals.some((c) => c.id === D.settings.gDef)) { const p = items.find((x) => x.primary); D.settings.gDef = p ? p.id : (D.settings.gcals.find((c) => c.write) || {}).id; }
-    save(); gUi(); loadIcs(true);
-  } catch (e) { if (String(e) === 'relogin') gNeedLogin(); else setState('Google: ' + e, true); }
+  const old = D.settings.gcals || [], next = [];
+  D.settings.gaccNames = D.settings.gaccNames || {};
+  for (const acc of gAccs) {
+    try {
+      const items = JSON.parse(await inv('google_api', { account: acc, method: 'GET', url: 'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250' })).items || [];
+      const prim = items.find((x) => x.primary); if (prim) D.settings.gaccNames[acc] = prim.id;
+      items.forEach((it) => { const o = old.find((x) => x.acc === acc && x.id === it.id); next.push({ acc, id: it.id, name: it.summaryOverride || it.summary || it.id, primary: !!it.primary, on: o ? o.on : !!(it.primary || it.selected), write: it.accessRole === 'owner' || it.accessRole === 'writer' }); });
+    } catch (e) { if (String(e) === 'relogin') gNeedLogin(acc); else setState('Google: ' + e, true); old.filter((x) => x.acc === acc).forEach((x) => next.push(x)); }
+  }
+  D.settings.gcals = next; save(); gUi(); loadIcs(true);
 }
-function gNeedLogin() { gOn = false; gUi(); setState('Підключи Google знову в Налаштуваннях', true); }
+function gNeedLogin(acc) { setState(`Google просить увійти знову (${gName(acc)}). Відкрий Налаштування.`, true); }
+async function gRefresh(load) {
+  const st = await inv('google_status').catch(() => null); if (!st) return;
+  gAccs = st.accounts || []; gHasClient = !!st.hasClient;
+  // старі налаштування (до кількох акаунтів) належать першому акаунту
+  (D.settings.gcals || []).forEach((c) => { if (!c.acc && gAccs[0]) c.acc = gAccs[0]; });
+  gUi(); if (load && gAccs.length) { if (gAccs.some((acc) => !(D.settings.gcals || []).some((c) => c.acc === acc))) gLoadCals(); else loadIcs(true); }
+}
+async function gConnect(msgEl, creds) {
+  msgEl.textContent = 'Відкрив браузер: вибери акаунт, увійди і дозволь доступ…';
+  try { await inv('google_login', creds || {}); msgEl.textContent = ''; $('#gId').value = $('#gSec').value = ''; await gRefresh(false); gLoadCals(); }
+  catch (e) { msgEl.textContent = 'Не вийшло: ' + e; }
+}
 if (APP) {
-  inv('google_status').then((v) => { gOn = !!v; gUi(); if (gOn) { if (!(D.settings.gcals || []).length) gLoadCals(); else loadIcs(true); } }).catch(() => {});
-  $('#gLogin').addEventListener('click', async () => {
-    $('#gMsg').textContent = 'Відкрив браузер: увійди в Google і дозволь доступ…'; $('#gLogin').disabled = true;
-    try { await inv('google_login', { clientId: $('#gId').value, clientSecret: $('#gSec').value }); gOn = true; $('#gId').value = $('#gSec').value = ''; $('#gMsg').textContent = ''; gUi(); gLoadCals(); }
-    catch (e) { $('#gMsg').textContent = 'Не вийшло: ' + e; }
-    $('#gLogin').disabled = false;
-  });
-  $('#gOut').addEventListener('click', async () => { if (!(await askConfirm('Відключити хаб від Google? Події з Google зникнуть з хаба, поки не підключиш знову.', 'Відключити'))) return; await inv('google_logout').catch(() => {}); gOn = false; gUi(); loadIcs(true); });
-  $('#gCals').addEventListener('change', (e) => { const i = e.target.dataset.gc; if (i == null) return; D.settings.gcals[+i].on = e.target.checked; save(); gUi(); loadIcs(true); });
+  gRefresh(true);
+  $('#gLogin').addEventListener('click', async () => { $('#gLogin').disabled = true; await gConnect($('#gMsg'), { clientId: $('#gId').value || null, clientSecret: $('#gSec').value || null }); $('#gLogin').disabled = false; });
+  $('#gMore').addEventListener('click', () => gConnect($('#gMsg2')));
+  $('#gOut').addEventListener('click', async () => { if (!(await askConfirm('Відключити хаб від усіх Google-акаунтів? Події з Google зникнуть з хаба, поки не підключиш знову.', 'Відключити'))) return; await inv('google_logout', {}).catch(() => {}); await gRefresh(false); loadIcs(true); });
+  $('#gCals').addEventListener('click', async (e) => { const b = e.target.closest('[data-gout]'); if (!b) return; e.preventDefault(); const acc = b.dataset.gout; if (!(await askConfirm(`Відключити ${gName(acc)}?`, 'Відключити'))) return; await inv('google_logout', { account: acc }).catch(() => {}); D.settings.gcals = (D.settings.gcals || []).filter((c) => c.acc !== acc); save(); await gRefresh(false); loadIcs(true); });
+  $('#gCals').addEventListener('change', (e) => { const k = e.target.dataset.gc; if (!k) return; const c = (D.settings.gcals || []).find((x) => x.acc + '|' + x.id === k); if (c) c.on = e.target.checked; save(); gUi(); loadIcs(true); });
   $('#gDef').addEventListener('change', () => { D.settings.gDef = $('#gDef').value; save(); });
 }
 

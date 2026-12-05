@@ -173,7 +173,36 @@ fn open_local(app: AppHandle, path: String) -> Result<(), String> {
 use std::sync::Mutex;
 use tauri_plugin_http::reqwest;
 
-static G_TOKEN: Mutex<Option<(String, std::time::Instant)>> = Mutex::new(None);
+static G_TOKEN: Mutex<Vec<(String, String, std::time::Instant)>> = Mutex::new(Vec::new()); // (акаунт, токен, до коли)
+
+/// google.json: { client_id, client_secret, accounts: [{ id, refresh_token }] }. Старий формат з одним refresh_token теж читаємо.
+fn google_read(app: &AppHandle) -> serde_json::Value {
+    let mut g: serde_json::Value = google_file(app)
+        .ok()
+        .and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+    if g.get("accounts").is_none() {
+        let rt = g.get("refresh_token").cloned();
+        g["accounts"] = match rt {
+            Some(r) => serde_json::json!([{ "id": "a1", "refresh_token": r }]),
+            None => serde_json::json!([]),
+        };
+    }
+    g
+}
+
+fn google_write(app: &AppHandle, g: &serde_json::Value) -> Result<(), String> {
+    let dir = app_dir(app)?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    fs::write(google_file(app)?, g.to_string()).map_err(|e| e.to_string())
+}
+
+fn cache_token(acc: &str, at: &str, exp: u64) {
+    let mut c = G_TOKEN.lock().unwrap();
+    c.retain(|x| x.0 != acc);
+    c.push((acc.to_string(), at.to_string(), std::time::Instant::now() + std::time::Duration::from_secs(exp.saturating_sub(60))));
+}
 const G_SCOPE: &str = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly";
 
 fn google_file(app: &AppHandle) -> Result<PathBuf, String> {
@@ -205,8 +234,13 @@ async fn token_request(pairs: &[(&str, &str)]) -> Result<serde_json::Value, Stri
 
 /// Вхід у Google: відкриває браузер, ловить відповідь на 127.0.0.1 і зберігає ключ доступу на компі.
 #[tauri::command]
-async fn google_login(app: AppHandle, client_id: String, client_secret: String) -> Result<(), String> {
-    let (client_id, client_secret) = (client_id.trim().to_string(), client_secret.trim().to_string());
+async fn google_login(app: AppHandle, client_id: Option<String>, client_secret: Option<String>) -> Result<String, String> {
+    let saved = google_read(&app);
+    let pick = |given: Option<String>, key: &str| -> String {
+        let g = given.unwrap_or_default().trim().to_string();
+        if g.is_empty() { saved.get(key).and_then(|x| x.as_str()).unwrap_or("").to_string() } else { g }
+    };
+    let (client_id, client_secret) = (pick(client_id, "client_id"), pick(client_secret, "client_secret"));
     if client_id.is_empty() || client_secret.is_empty() {
         return Err("Встав Client ID і Client secret".into());
     }
@@ -227,7 +261,7 @@ async fn google_login(app: AppHandle, client_id: String, client_secret: String) 
             ("response_type", "code"),
             ("scope", G_SCOPE),
             ("access_type", "offline"),
-            ("prompt", "consent"),
+            ("prompt", "consent select_account"),
             ("state", state.as_str()),
         ],
     )
@@ -280,56 +314,73 @@ async fn google_login(app: AppHandle, client_id: String, client_secret: String) 
         ("grant_type", "authorization_code"),
     ])
     .await?;
-    let refresh = v.get("refresh_token").and_then(|x| x.as_str()).ok_or("Google не дав ключ доступу, спробуй ще раз")?;
-    let saved = serde_json::json!({ "client_id": client_id, "client_secret": client_secret, "refresh_token": refresh });
-    let dir = app_dir(&app)?;
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    fs::write(google_file(&app)?, saved.to_string()).map_err(|e| e.to_string())?;
+    let refresh = v.get("refresh_token").and_then(|x| x.as_str()).ok_or("Google не дав ключ доступу, спробуй ще раз")?.to_string();
+    let mut g = google_read(&app);
+    let acc = format!("a{:x}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0));
+    g["client_id"] = serde_json::json!(client_id);
+    g["client_secret"] = serde_json::json!(client_secret);
+    if let Some(o) = g.as_object_mut() { o.remove("refresh_token"); }
+    g["accounts"].as_array_mut().ok_or("bad google.json")?.push(serde_json::json!({ "id": acc, "refresh_token": refresh }));
+    google_write(&app, &g)?;
     if let (Some(at), Some(exp)) = (v.get("access_token").and_then(|x| x.as_str()), v.get("expires_in").and_then(|x| x.as_u64())) {
-        *G_TOKEN.lock().unwrap() = Some((at.to_string(), std::time::Instant::now() + std::time::Duration::from_secs(exp.saturating_sub(60))));
+        cache_token(&acc, at, exp);
     }
-    Ok(())
+    Ok(acc)
 }
 
+/// Список підключених Google-акаунтів (їхні внутрішні id) і чи збережено Client ID.
 #[tauri::command]
-fn google_status(app: AppHandle) -> bool {
-    google_file(&app).map(|p| p.exists()).unwrap_or(false)
+fn google_status(app: AppHandle) -> serde_json::Value {
+    let g = google_read(&app);
+    let ids: Vec<String> = g["accounts"].as_array().map(|a| a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(String::from)).collect()).unwrap_or_default();
+    serde_json::json!({ "accounts": ids, "hasClient": g.get("client_id").and_then(|x| x.as_str()).map(|x| !x.is_empty()).unwrap_or(false) })
 }
 
+/// Відключити один акаунт (або всі, якщо account не вказано).
 #[tauri::command]
-fn google_logout(app: AppHandle) -> Result<(), String> {
-    *G_TOKEN.lock().unwrap() = None;
-    let p = google_file(&app)?;
-    if p.exists() {
-        fs::remove_file(p).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-async fn google_token(app: &AppHandle) -> Result<String, String> {
-    if let Some((t, exp)) = G_TOKEN.lock().unwrap().clone() {
-        if std::time::Instant::now() < exp {
-            return Ok(t);
+fn google_logout(app: AppHandle, account: Option<String>) -> Result<(), String> {
+    let mut g = google_read(&app);
+    match account {
+        Some(acc) => {
+            G_TOKEN.lock().unwrap().retain(|x| x.0 != acc);
+            if let Some(a) = g["accounts"].as_array_mut() { a.retain(|x| x.get("id").and_then(|i| i.as_str()) != Some(acc.as_str())); }
+            google_write(&app, &g)
+        }
+        None => {
+            G_TOKEN.lock().unwrap().clear();
+            let p = google_file(&app)?;
+            if p.exists() { fs::remove_file(p).map_err(|e| e.to_string())?; }
+            Ok(())
         }
     }
-    let txt = fs::read_to_string(google_file(app)?).map_err(|_| "relogin".to_string())?;
-    let g: serde_json::Value = serde_json::from_str(&txt).map_err(|_| "relogin".to_string())?;
+}
+
+async fn google_token(app: &AppHandle, acc: &str) -> Result<String, String> {
+    let cached = {
+        let c = G_TOKEN.lock().unwrap();
+        c.iter().find(|x| x.0 == acc && std::time::Instant::now() < x.2).map(|x| x.1.clone())
+    };
+    if let Some(t) = cached {
+        return Ok(t);
+    }
+    let g = google_read(app);
     let s = |k: &str| g.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
-    let (cid, sec, rt) = (s("client_id"), s("client_secret"), s("refresh_token"));
+    let (cid, sec) = (s("client_id"), s("client_secret"));
+    let rt = g["accounts"].as_array().and_then(|a| a.iter().find(|x| x.get("id").and_then(|i| i.as_str()) == Some(acc)))
+        .and_then(|x| x.get("refresh_token")).and_then(|x| x.as_str()).ok_or("relogin")?.to_string();
     let v = token_request(&[("client_id", cid.as_str()), ("client_secret", sec.as_str()), ("refresh_token", rt.as_str()), ("grant_type", "refresh_token")]).await?;
     let at = v.get("access_token").and_then(|x| x.as_str()).ok_or("relogin")?.to_string();
-    let exp = v.get("expires_in").and_then(|x| x.as_u64()).unwrap_or(3600);
-    *G_TOKEN.lock().unwrap() = Some((at.clone(), std::time::Instant::now() + std::time::Duration::from_secs(exp.saturating_sub(60))));
+    cache_token(acc, &at, v.get("expires_in").and_then(|x| x.as_u64()).unwrap_or(3600));
     Ok(at)
 }
 
 /// Запит до Google Calendar API від імені користувача. Дозволено лише адреси calendar/v3.
 #[tauri::command]
-async fn google_api(app: AppHandle, method: String, url: String, body: Option<String>) -> Result<String, String> {
+async fn google_api(app: AppHandle, account: String, method: String, url: String, body: Option<String>) -> Result<String, String> {
     if !url.starts_with("https://www.googleapis.com/calendar/v3/") {
         return Err("Дозволено лише Google Calendar".into());
     }
-    let token = google_token(&app).await?;
+    let token = google_token(&app, &account).await?;
     let m = match method.as_str() {
         "POST" => reqwest::Method::POST,
         "PATCH" => reqwest::Method::PATCH,
@@ -344,7 +395,7 @@ async fn google_api(app: AppHandle, method: String, url: String, body: Option<St
     let status = resp.status();
     let txt = resp.text().await.map_err(|e| e.to_string())?;
     if status.as_u16() == 401 {
-        *G_TOKEN.lock().unwrap() = None;
+        G_TOKEN.lock().unwrap().retain(|x| x.0 != account);
         return Err("relogin".into());
     }
     if !status.is_success() {
