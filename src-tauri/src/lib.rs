@@ -445,6 +445,198 @@ fn toggle_main(app: &AppHandle) {
     }
 }
 
+
+/* ---------- Помодоро: будильник у фоні (працює, навіть коли хаб схований) ---------- */
+static POMO_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[tauri::command]
+fn pomo_alarm(app: AppHandle, secs: u64) -> u64 {
+    use std::sync::atomic::Ordering;
+    let g = POMO_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    if secs > 0 {
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(secs));
+            if POMO_GEN.load(Ordering::SeqCst) != g {
+                return;
+            }
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+                let _ = w.request_user_attention(Some(tauri::UserAttentionType::Critical));
+                let _ = tauri::Emitter::emit(&w, "pomo-done", g);
+            }
+        });
+    }
+    g
+}
+
+/* ---------- Облік часу в програмах (тільки назва програми і секунди, локально) ---------- */
+static USAGE: Mutex<Option<serde_json::Value>> = Mutex::new(None);
+const TICK: u64 = 5;
+const IDLE_MAX: u64 = 180;
+
+fn usage_path(app: &AppHandle) -> Option<PathBuf> {
+    app_dir(app).ok().map(|d| d.join("usage.json"))
+}
+
+fn usage_save(app: &AppHandle) {
+    let Some(p) = usage_path(app) else { return };
+    let txt = match USAGE.lock() {
+        Ok(g) => match g.as_ref() {
+            Some(v) => v.to_string(),
+            None => return,
+        },
+        Err(_) => return,
+    };
+    let tmp = p.with_extension("tmp");
+    if fs::write(&tmp, txt).is_ok() {
+        let _ = fs::rename(&tmp, &p);
+    }
+}
+
+#[cfg(windows)]
+fn fg_exe() -> Option<String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    unsafe {
+        let h = GetForegroundWindow();
+        if h.is_null() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, &mut pid);
+        if pid == 0 {
+            return None;
+        }
+        let ph = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if ph.is_null() {
+            return None;
+        }
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(ph, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len);
+        CloseHandle(ph);
+        if ok == 0 {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        let name = path.rsplit('\\').next()?.to_string();
+        let low = name.to_lowercase();
+        Some(if low.ends_with(".exe") { name[..name.len() - 4].to_string() } else { name })
+    }
+}
+#[cfg(not(windows))]
+fn fg_exe() -> Option<String> {
+    None
+}
+
+#[cfg(windows)]
+fn idle_secs() -> u64 {
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    unsafe {
+        let mut li = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+        if GetLastInputInfo(&mut li) == 0 {
+            return 0;
+        }
+        (GetTickCount().wrapping_sub(li.dwTime) / 1000) as u64
+    }
+}
+#[cfg(not(windows))]
+fn idle_secs() -> u64 {
+    0
+}
+
+#[cfg(windows)]
+fn today_key() -> String {
+    use windows_sys::Win32::Foundation::SYSTEMTIME;
+    use windows_sys::Win32::System::SystemInformation::GetLocalTime;
+    unsafe {
+        let mut t: SYSTEMTIME = std::mem::zeroed();
+        GetLocalTime(&mut t);
+        format!("{:04}-{:02}-{:02}", t.wYear, t.wMonth, t.wDay)
+    }
+}
+#[cfg(not(windows))]
+fn today_key() -> String {
+    "1970-01-01".into()
+}
+
+fn usage_start(app: AppHandle) {
+    let init = usage_path(&app)
+        .and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .filter(|v| v.is_object())
+        .unwrap_or_else(|| serde_json::json!({ "enabled": true, "days": {} }));
+    if let Ok(mut g) = USAGE.lock() {
+        *g = Some(init);
+    }
+    std::thread::spawn(move || {
+        let mut n: u64 = 0;
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(TICK));
+            n += 1;
+            let on = USAGE.lock().ok().and_then(|g| g.as_ref().and_then(|v| v["enabled"].as_bool())).unwrap_or(true);
+            if on && idle_secs() < IDLE_MAX {
+                if let Some(exe) = fg_exe() {
+                    let day = today_key();
+                    if let Ok(mut g) = USAGE.lock() {
+                        if let Some(v) = g.as_mut() {
+                            if !v["days"].is_object() {
+                                v["days"] = serde_json::json!({});
+                            }
+                            let days = v["days"].as_object_mut().unwrap();
+                            let d = days.entry(day).or_insert_with(|| serde_json::json!({}));
+                            let cur = d[&exe].as_u64().unwrap_or(0);
+                            d[&exe] = serde_json::json!(cur + TICK);
+                            // зберігаємо не більше ~120 днів
+                            if days.len() > 120 {
+                                let mut keys: Vec<String> = days.keys().cloned().collect();
+                                keys.sort();
+                                for k in keys.iter().take(days.len() - 120) {
+                                    days.remove(k);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if n % 12 == 0 {
+                usage_save(&app);
+            }
+        }
+    });
+}
+
+#[tauri::command]
+fn usage_get() -> serde_json::Value {
+    let mut v = USAGE.lock().ok().and_then(|g| g.clone()).unwrap_or(serde_json::json!({ "enabled": true, "days": {} }));
+    v["today"] = serde_json::json!(today_key());
+    v
+}
+
+#[tauri::command]
+fn usage_enable(app: AppHandle, on: bool) {
+    if let Ok(mut g) = USAGE.lock() {
+        if let Some(v) = g.as_mut() {
+            v["enabled"] = serde_json::json!(on);
+        }
+    }
+    usage_save(&app);
+}
+
+#[tauri::command]
+fn usage_clear(app: AppHandle) {
+    if let Ok(mut g) = USAGE.lock() {
+        if let Some(v) = g.as_mut() {
+            v["days"] = serde_json::json!({});
+        }
+    }
+    usage_save(&app);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -468,7 +660,10 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
                     "show" => show_main(app),
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        usage_save(app);
+                        app.exit(0)
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, e| {
@@ -483,6 +678,7 @@ pub fn run() {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.maximize();
             }
+            usage_start(app.handle().clone());
             Ok(())
         })
         .on_window_event(|w, e| {
@@ -492,7 +688,7 @@ pub fn run() {
                 let _ = w.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, usage_get, usage_enable, usage_clear])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }

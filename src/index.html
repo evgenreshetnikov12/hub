@@ -252,6 +252,10 @@ html.mono,html.mono body{height:100%;overflow:hidden}
 .stk .tx .ck{position:relative;padding-left:22px}.stk .tx .ck::before{content:"";position:absolute;left:0;top:.2em;width:13px;height:13px;border:2px solid rgba(0,0,0,.45);border-radius:4px;background:#fff;cursor:pointer}
 .stk .tx .ck.on{text-decoration:line-through;color:rgba(0,0,0,.45)}.stk .tx .ck.on::before{background:#0E9F6E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat;border-color:#0E9F6E}
 .lb.ckb{font-size:13px}
+.pomo{font-variant-numeric:tabular-nums;font-weight:700}.pomo.run{background:#FDECEC;color:#B3261E}.pomo.run.brk{background:#E6F6EC;color:#1B7F45}
+.strow{display:grid;grid-template-columns:150px 1fr 80px;align-items:center;gap:10px;font-size:14px}.strow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.strow .bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.strow .bar i{display:block;height:100%;border-radius:6px}.strow span{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+#statsPer button.on,#pomoModes button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .z-sph{background:#ECE8F6}.z-day{background:#E4ECFA}.z-stk{background:#EFE5CF}.z-lnk{background:#E3F1E8}
 .z-day .card,.z-lnk .card{box-shadow:none}
 .row{gap:22px}
@@ -290,6 +294,8 @@ html.mono,html.mono body{height:100%;overflow:hidden}
     <div><h1 style="display:inline">Мій хаб</h1><span class="date" id="today"></span></div>
     <div style="display:flex;gap:8px;align-items:center">
       <span class="save" id="saveState"></span>
+      <button class="pill pomo" id="pomoBtn" title="Таймер Помодоро" aria-label="Таймер Помодоро"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-4.5 0-8 3-8 7s3.5 7 8 7 8-3 8-7-3.5-7-8-7z" fill="#E5484D"/><path d="M12 7c-1-2-3-2.5-4.5-2 1.5.3 2.5 1 3 2M12 7c1-2 3-2.5 4.5-2-1.5.3-2.5 1-3 2M12 7V3.5" stroke="#2F9E44" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span id="pomoTime">25:00</span></button>
+      <button class="pill" id="openStats" title="Де пройшов час" aria-label="Статистика часу"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика</button>
       <button class="pill" id="openSettings" aria-label="Налаштування">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         Налаштування
@@ -406,6 +412,25 @@ html.mono,html.mono body{height:100%;overflow:hidden}
   <p class="hint" style="margin:0 0 10px">Зняті стікери лежать тут 30 днів. Їх можна повернути на дошку.</p>
   <div id="trashList" style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto"></div>
   <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="ghost" id="emptyTrash" style="color:#B3261E">Очистити кошик</button></div>
+</dialog>
+<dialog id="pomoDlg" style="max-width:400px">
+  <div class="ch" style="margin-bottom:10px"><h2 style="margin:0">Помодоро</h2><button type="button" class="ghost" id="pomoClose">Закрити</button></div>
+  <div class="seg" role="group" aria-label="Режим" id="pomoModes" style="width:100%;display:flex"><button type="button" data-pm="f" style="flex:1">Фокус</button><button type="button" data-pm="s" style="flex:1">Перерва</button><button type="button" data-pm="l" style="flex:1">Довга перерва</button></div>
+  <p id="pomoMsg" class="hint" style="text-align:center;margin:14px 0 0;min-height:1.2em"></p>
+  <div id="pomoBig" style="font-size:72px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:4px 0 10px">25:00</div>
+  <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="pill" id="pomoGo" style="background:var(--ink);color:#fff;min-width:120px;justify-content:center">Старт</button><button type="button" class="pill" id="pomoReset" style="box-shadow:none;background:var(--soft)">Скинути</button><button type="button" class="pill" id="pomoSkip" style="box-shadow:none;background:var(--soft)">Пропустити</button></div>
+  <p id="pomoCount" style="text-align:center;margin:14px 0 0;font-size:14px"></p>
+  <details style="margin-top:12px"><summary class="hint" style="cursor:pointer">Тривалість, хвилин</summary>
+    <div style="display:flex;gap:10px;margin-top:8px;font-size:13px"><label style="flex:1">Фокус<input type="number" min="1" max="180" id="pmF" style="width:100%"></label><label style="flex:1">Перерва<input type="number" min="1" max="60" id="pmS" style="width:100%"></label><label style="flex:1">Довга<input type="number" min="1" max="90" id="pmL" style="width:100%"></label></div>
+    <p class="hint" style="margin:6px 0 0;font-size:12px">Довга перерва — після кожного 4-го помідора. Коли час вийде, хаб сам з'явиться на екрані і пролунає сигнал.</p></details>
+</dialog>
+<dialog id="statsDlg" style="max-width:560px">
+  <div class="ch" style="margin-bottom:10px"><h2 style="margin:0">Де пройшов час</h2><button type="button" class="ghost" id="statsClose">Закрити</button></div>
+  <div class="seg" role="group" aria-label="Період" id="statsPer" style="display:inline-flex"><button type="button" data-per="1" class="on">Сьогодні</button><button type="button" data-per="2">Вчора</button><button type="button" data-per="7">7 днів</button><button type="button" data-per="30">30 днів</button></div>
+  <div id="statsSum" style="margin:14px 0 8px;font-size:15px"></div>
+  <div id="statsList" style="display:flex;flex-direction:column;gap:7px;max-height:52vh;overflow-y:auto"></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="statsOn" style="width:16px;height:16px;flex:none;margin:0;box-shadow:none"> Записувати час у програмах</label><button type="button" class="ghost" id="statsClear" style="margin-left:auto;color:#B3261E">Очистити статистику</button></div>
+  <p class="hint" style="margin:8px 0 0;font-size:12px">Рахується програма, яка зараз на передньому плані, і лише коли ти за комп'ютером: якщо 3 хвилини немає дій мишкою чи клавіатурою, облік ставиться на паузу. Записуються тільки назви програм і хвилини, і все лишається на цьому комп'ютері.</p>
 </dialog>
 <dialog id="askDlg" style="max-width:380px">
   <p id="askText" style="margin:0 0 16px;font-size:15px;line-height:1.45"></p>
@@ -1584,6 +1609,86 @@ document.addEventListener('keydown', (e) => {
   if (!ck.textContent.trim()) { e.preventDefault(); ck.classList.remove('ck', 'on'); return; }
   setTimeout(() => { const s2 = getSelection(); if (!s2.rangeCount) return; const a = s2.anchorNode, l = a && (a.nodeType === 1 ? a : a.parentElement).closest('.stk .tx > div'); if (l && l !== ck) { l.classList.add('ck'); if (!l.textContent.trim()) l.classList.remove('on'); } }, 0);
 });
+
+
+/* ---------- Помодоро ---------- */
+const PM = { f: 'Фокус', s: 'Перерва', l: 'Довга перерва' };
+const pmMin = () => { const p = D.settings.pomo || {}; return { f: p.f || 25, s: p.s || 5, l: p.l || 15 }; };
+const pdKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const pomo = { mode: 'f', left: pmMin().f * 60, end: 0, run: false, streak: 0 };
+const mmss = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+const pomoLeft = () => pomo.run ? Math.max(0, Math.round((pomo.end - Date.now()) / 1000)) : pomo.left;
+function pomoUi() {
+  const l = pomoLeft(), t = mmss(l);
+  $('#pomoTime').textContent = t; $('#pomoBig').textContent = t;
+  const b = $('#pomoBtn'); b.classList.toggle('run', pomo.run); b.classList.toggle('brk', pomo.mode !== 'f');
+  b.title = pomo.run ? `${PM[pomo.mode]}: лишилось ${t}` : 'Таймер Помодоро';
+  $('#pomoGo').textContent = pomo.run ? 'Пауза' : (l < pomoFull() ? 'Далі' : 'Старт');
+  document.querySelectorAll('#pomoModes [data-pm]').forEach((x) => x.classList.toggle('on', x.dataset.pm === pomo.mode));
+  const n = (D.pomoLog || {})[pdKey()] || 0; $('#pomoCount').textContent = `Сьогодні помідорів: ${n ? '🍅'.repeat(Math.min(n, 12)) + (n > 12 ? ' ' + n : '') : '0'}`;
+  if (pomo.run) document.title = `${t} · ${PM[pomo.mode]}`; else document.title = 'Мій хаб';
+}
+const pomoFull = () => pmMin()[pomo.mode] * 60;
+function pomoSet(mode) { pomo.mode = mode; pomo.run = false; pomo.left = pomoFull(); if (APP) inv('pomo_alarm', { secs: 0 }).catch(() => {}); pomoUi(); }
+function pomoStart() { pomo.end = Date.now() + pomo.left * 1000; pomo.run = true; $('#pomoMsg').textContent = ''; if (APP) inv('pomo_alarm', { secs: pomo.left }).catch(() => {}); pomoUi(); }
+function pomoPause() { pomo.left = pomoLeft(); pomo.run = false; if (APP) inv('pomo_alarm', { secs: 0 }).catch(() => {}); pomoUi(); }
+function beep() {
+  try { const a = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .35, .7].forEach((t) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(a.destination);
+      g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.3, a.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t + .28); o.start(a.currentTime + t); o.stop(a.currentTime + t + .3); });
+  } catch (_) {}
+}
+function pomoFinish(skip) {
+  if (!pomo.run && !skip) return;
+  pomo.run = false; if (APP && skip) inv('pomo_alarm', { secs: 0 }).catch(() => {});
+  let msg;
+  if (pomo.mode === 'f') {
+    if (!skip) { D.pomoLog = D.pomoLog || {}; const k = pdKey(); D.pomoLog[k] = (D.pomoLog[k] || 0) + 1; save(); }
+    pomo.streak++; const long = pomo.streak % 4 === 0; pomo.mode = long ? 'l' : 's'; msg = skip ? '' : `Помідор готовий! Час ${long ? 'довгої ' : ''}перерви.`;
+  } else { pomo.mode = 'f'; msg = skip ? '' : 'Перерва скінчилась. Повертаємось до роботи?'; }
+  pomo.left = pomoFull(); $('#pomoMsg').textContent = msg; pomoUi();
+  if (!skip) { beep(); if (!$('#pomoDlg').open) $('#pomoDlg').showModal(); }
+}
+setInterval(() => { if (pomo.run && pomoLeft() <= 0) pomoFinish(false); else if (pomo.run) pomoUi(); }, 1000);
+if (window.__TAURI__ && window.__TAURI__.event) window.__TAURI__.event.listen('pomo-done', () => { if (pomo.run) pomoFinish(false); });
+$('#pomoBtn').onclick = () => { const m = pmMin(); $('#pmF').value = m.f; $('#pmS').value = m.s; $('#pmL').value = m.l; pomoUi(); $('#pomoDlg').showModal(); };
+$('#pomoClose').onclick = () => $('#pomoDlg').close();
+$('#pomoGo').onclick = () => { pomo.run ? pomoPause() : pomoStart(); };
+$('#pomoReset').onclick = () => { $('#pomoMsg').textContent = ''; pomoSet(pomo.mode); };
+$('#pomoSkip').onclick = () => { $('#pomoMsg').textContent = ''; pomoFinish(true); };
+document.querySelectorAll('#pomoModes [data-pm]').forEach((b) => { b.onclick = () => { $('#pomoMsg').textContent = ''; pomoSet(b.dataset.pm); }; });
+['pmF', 'pmS', 'pmL'].forEach((id) => { $('#' + id).addEventListener('change', () => {
+  D.settings.pomo = { f: +$('#pmF').value || 25, s: +$('#pmS').value || 5, l: +$('#pmL').value || 15 }; save(); if (!pomo.run) { pomo.left = pomoFull(); pomoUi(); } }); });
+pomoUi();
+
+/* ---------- статистика програм ---------- */
+const APPN = { chrome: 'Google Chrome', msedge: 'Microsoft Edge', firefox: 'Firefox', opera: 'Opera', browser: 'Яндекс Браузер', telegram: 'Telegram', discord: 'Discord', slack: 'Slack', zoom: 'Zoom', teams: 'Microsoft Teams', 'ms-teams': 'Microsoft Teams',
+  explorer: 'Провідник', code: 'VS Code', obsidian: 'Obsidian', notion: 'Notion', hub: 'Мій хаб', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', outlook: 'Outlook', spotify: 'Spotify', steam: 'Steam',
+  'adobe premiere pro': 'Premiere Pro', afterfx: 'After Effects', photoshop: 'Photoshop', illustrator: 'Illustrator', resolve: 'DaVinci Resolve', 'adobe media encoder': 'Media Encoder', audition: 'Audition', obs64: 'OBS Studio', vlc: 'VLC', figma: 'Figma', capcut: 'CapCut', whatsapp: 'WhatsApp', viber: 'Viber', lightroom: 'Lightroom', cmd: 'Командний рядок', windowsterminal: 'Термінал', powershell: 'PowerShell', applicationframehost: 'Програми Windows', searchhost: 'Пошук Windows', 'shellexperiencehost': 'Меню Windows', lockapp: 'Екран блокування' };
+const appName = (x) => APPN[x.toLowerCase()] || x.charAt(0).toUpperCase() + x.slice(1);
+const hmDur = (sec) => { const m = Math.round(sec / 60); return m < 60 ? `${m} хв` : `${Math.floor(m / 60)} год ${m % 60 ? (m % 60) + ' хв' : ''}`.trim(); };
+const SCOL = ['#2F5BD3', '#E8590C', '#0E9F6E', '#7C3AED', '#DB2777', '#0891B2', '#CA8A04', '#DC2626'];
+let statsPer = 1, statsData = null;
+async function renderStats() {
+  const L = $('#statsList');
+  if (!APP) { L.innerHTML = '<p class="hint">Облік програм працює тільки у встановленому хабі.</p>'; $('#statsSum').textContent = ''; return; }
+  try { statsData = await inv('usage_get'); } catch (e) { L.innerHTML = `<p class="hint">Не вдалося прочитати: ${esc(String(e))}</p>`; return; }
+  $('#statsOn').checked = statsData.enabled !== false;
+  const [y, mo, d] = statsData.today.split('-').map(Number), base = new Date(y, mo - 1, d), keys = [];
+  if (statsPer === 2) { const x = new Date(base); x.setDate(x.getDate() - 1); keys.push(pdKey(x)); }
+  else for (let i = 0; i < statsPer; i++) { const x = new Date(base); x.setDate(x.getDate() - i); keys.push(pdKey(x)); }
+  const sum = {}; keys.forEach((k) => Object.entries((statsData.days || {})[k] || {}).forEach(([a, v]) => { const n = appName(a); sum[n] = (sum[n] || 0) + v; }));
+  const rows = Object.entries(sum).sort((a, b) => b[1] - a[1]), tot = rows.reduce((a, r) => a + r[1], 0), mx = rows[0] ? rows[0][1] : 1;
+  const pom = keys.reduce((a, k) => a + ((D.pomoLog || {})[k] || 0), 0);
+  $('#statsSum').innerHTML = `Усього за комп'ютером: <b>${hmDur(tot)}</b>${pom ? ` · помідорів: <b>${pom}</b> 🍅` : ''}`;
+  L.innerHTML = rows.filter((r) => r[1] >= 30).map(([n, v], i) => `<div class="strow"><b title="${esc(n)}">${esc(n)}</b><div class="bar"><i style="width:${Math.max(2, v / mx * 100)}%;background:${SCOL[i % SCOL.length]}"></i></div><span>${hmDur(v)}</span></div>`).join('')
+    || '<p class="hint">Поки немає даних за цей період. Облік іде у фоні, поки хаб відкритий або схований у треї.</p>';
+}
+$('#openStats').onclick = () => { $('#statsDlg').showModal(); renderStats(); };
+$('#statsClose').onclick = () => $('#statsDlg').close();
+document.querySelectorAll('#statsPer [data-per]').forEach((b) => { b.onclick = () => { statsPer = +b.dataset.per; document.querySelectorAll('#statsPer [data-per]').forEach((x) => x.classList.toggle('on', x === b)); renderStats(); }; });
+$('#statsOn').onchange = () => { if (APP) inv('usage_enable', { on: $('#statsOn').checked }).catch(() => {}); };
+$('#statsClear').onclick = async () => { if (await askConfirm('Видалити всю статистику програм? Помідори лишаться.', 'Очистити')) { if (APP) await inv('usage_clear').catch(() => {}); renderStats(); } };
 
 /* ---------- справи на сьогодні ---------- */
 const todayItems = () => (D.today = (D.today || []).filter((r) => { const sp = D.spheres.find((x) => x.id === r.sid); return sp && sp.tasks.some((t) => t.id === r.tid); }));
