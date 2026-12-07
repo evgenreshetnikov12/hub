@@ -246,7 +246,13 @@ html.mono,html.mono body{height:100%;overflow:hidden}
 .titem{display:flex;align-items:center;gap:8px;background:#fff;border-radius:9px;padding:6px 6px 6px 8px;box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:grab;position:relative}
 .titem .chk{width:20px;height:20px;flex:none;border-radius:6px;border:2px solid #B9B4AA;background:#fff;display:grid;place-items:center;color:#fff;cursor:pointer;padding:0}
 .titem.done .chk{background:#0E9F6E;border-color:#0E9F6E}.titem.done .tt{text-decoration:line-through;color:var(--mute)}
-.titem .tt{flex:1;min-width:0;font-size:14px;line-height:1.3}.titem .tsph{display:block;font-size:11px;color:var(--mute);cursor:pointer}.titem .tsph:hover{color:var(--blue)}
+.titem .tt{flex:1;min-width:0;font-size:14px;line-height:1.3}.titem .tsph{display:block;font-size:11px;color:var(--mute);cursor:pointer;background:none;border:0;padding:0;text-align:left}.titem .tsph:hover{color:var(--blue)}
+.tdadd{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}.tdadd input{flex:1;min-width:0;height:36px;font-size:14px}.tdadd>button{height:36px;padding:0 13px;background:var(--ink);color:#fff;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+.tdsph{display:flex;flex-wrap:wrap;gap:4px;width:100%}.tdsph button{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 8px;border-radius:99px;background:#F1EEE7;color:var(--mute);border:0;cursor:pointer}
+.tdsph button i{width:8px;height:8px;border-radius:50%;background:var(--c)}.tdsph button.on{background:var(--c);color:#fff;font-weight:600}.tdsph button.on i{background:#fff}
+.sphmenu{position:fixed;z-index:900;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:flex;flex-direction:column;min-width:190px}
+.sphmenu button{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 10px;border-radius:8px;font-size:14px;background:none;border:0;cursor:pointer}.sphmenu button:hover,.sphmenu button:focus{background:var(--soft);outline:none}.sphmenu button.on{font-weight:700}
+.sphmenu i{width:10px;height:10px;border-radius:50%;flex:none}.sphmenu hr{border:0;border-top:1px solid #eee;margin:4px 0}
 .titem .x{opacity:0}.titem:hover .x{opacity:1}.titem.fire{background:#FFF1D6;box-shadow:inset 3px 0 0 #F7931E}
 .today .hint{font-size:13px;margin:auto 0;text-align:center;padding:10px}
 .stk .tx .ck{position:relative;padding-left:22px}.stk .tx .ck::before{content:"";position:absolute;left:0;top:.2em;width:13px;height:13px;border:2px solid rgba(0,0,0,.45);border-radius:4px;background:#fff;cursor:pointer}
@@ -774,7 +780,7 @@ document.addEventListener('pointermove', (e) => {
   document.querySelectorAll('.kcol.over, #todayBox.over').forEach((x) => x.classList.remove('over'));
   if (!t) { pd.ph.remove(); return; }
   if (t.col || t.today) t.box.classList.add('over');
-  if (t.today) { const h = t.box.querySelector('.hint'); if (h) h.remove(); t.box.insertBefore(pd.ph, t.before || t.box.querySelector('[data-td="clear"]') || null); return; }
+  if (t.today) { const h = t.box.querySelector('.hint'); if (h) h.remove(); t.box.insertBefore(pd.ph, t.before || t.box.querySelector('[data-td="clear"]') || t.box.querySelector('#tdAdd') || null); return; }
   if (t.before) t.box.insertBefore(pd.ph, t.before);
   else if (t.box.classList.contains('kcol')) { const f = t.box.querySelector('form, [data-act="clearDone"]'); t.box.insertBefore(pd.ph, f || null); }
   else if (t.box.id === 'spheres') t.box.appendChild(pd.ph);
@@ -1700,10 +1706,40 @@ function renderToday() {
     ${L.map((r) => { const sp = D.spheres.find((x) => x.id === r.sid), t = sp.tasks.find((x) => x.id === r.tid), dn = tStatus(t) === 'done';
       return `<div class="titem ${dn ? 'done' : ''} ${t.fire ? 'fire' : ''}" data-tid="${t.id}" data-sid="${sp.id}" style="border-left:4px solid ${esc(sp.color)}">
         <button class="chk" data-td="done" aria-label="${dn ? 'Повернути' : 'Виконано'}">${dn ? CHK : ''}</button>
-        <span class="tt">${esc(t.text)}<span class="tsph" data-td="go" title="Відкрити сферу">${esc(sp.name)}</span></span>
+        <span class="tt">${esc(t.text)}<button type="button" class="tsph" data-td="sph" title="Змінити сферу" aria-label="Сфера: ${esc(sp.name)}. Змінити">${esc(sp.name)} ▾</button></span>
         <button class="x" data-td="rm" aria-label="Прибрати з сьогодні" title="Прибрати з сьогодні (задача лишиться в канбані)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`; }).join('') || '<p class="hint">Перетягни сюди задачі з канбану будь-якої сфери — це твій список на сьогодні.</p>'}
-    ${doneN ? '<button class="ghost" data-td="clear" style="align-self:flex-start;font-size:13px">Прибрати виконані</button>' : ''}`;
+    ${doneN ? '<button class="ghost" data-td="clear" style="align-self:flex-start;font-size:13px">Прибрати виконані</button>' : ''}
+    <form class="tdadd" id="tdAdd"><input id="tdIn" placeholder="Нова задача на сьогодні…" aria-label="Нова задача на сьогодні" autocomplete="off"><button aria-label="Додати">+</button>
+      <div class="tdsph" role="radiogroup" aria-label="Сфера нової задачі">${D.spheres.map((sp) => `<button type="button" role="radio" aria-checked="${sp.id === tdSph() ? 'true' : 'false'}" data-tdsph="${sp.id}" class="${sp.id === tdSph() ? 'on' : ''}" title="${esc(sp.name)}" style="--c:${esc(sp.color)}"><i></i>${esc(sp.name)}</button>`).join('')}</div></form>`;
 }
+const tdSph = () => { const id = D.settings.tdSph; return D.spheres.some((x) => x.id === id) ? id : (D.current || D.spheres[0]?.id); };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-tdsph]'); if (!b) return; D.settings.tdSph = b.dataset.tdsph; save(); const v = $('#tdIn').value; renderToday(); $('#tdIn').value = v; $('#tdIn').focus(); });
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'tdAdd') return; e.preventDefault();
+  const v = $('#tdIn').value.trim(), sp = D.spheres.find((x) => x.id === tdSph()); if (!v || !sp) return;
+  const t = { id: uid(), text: v, done: false, status: firstCol(sp) }; sp.tasks.push(t);
+  (D.today = D.today || []).push({ sid: sp.id, tid: t.id }); save(); renderSpheres(); renderMain(); $('#tdIn').focus();
+});
+// змінити сферу задачі зі списку «На сьогодні»
+function moveTask(t, from, to) {
+  if (from === to) return; from.tasks.splice(from.tasks.indexOf(t), 1);
+  if (tStatus(t) !== 'done') t.status = firstCol(to); to.tasks.push(t);
+  (D.today || []).forEach((r) => { if (r.tid === t.id) r.sid = to.id; });
+}
+function sphMenu(btn, sp, t) {
+  document.querySelectorAll('.sphmenu').forEach((m) => m.remove());
+  const m = document.createElement('div'); m.className = 'sphmenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = D.spheres.map((x) => `<button type="button" role="menuitem" data-mv="${x.id}" class="${x.id === sp.id ? 'on' : ''}"><i style="background:${esc(x.color)}"></i>${esc(x.name)}</button>`).join('') + '<hr><button type="button" role="menuitem" data-mv="__go">Відкрити сферу ↗</button>';
+  document.body.appendChild(m); const r = btn.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1;
+  m.style.left = (r.left / z) + 'px'; m.style.top = (r.bottom / z + 4) + 'px';
+  const mr = m.getBoundingClientRect(); if (mr.bottom > innerHeight) m.style.top = ((r.top - mr.height) / z - 4) + 'px';
+  m.onclick = (e) => { const b = e.target.closest('[data-mv]'); if (!b) return; m.remove();
+    if (b.dataset.mv === '__go') { D.current = sp.id; save(); renderSpheres(); renderMain(); return; }
+    const to = D.spheres.find((x) => x.id === b.dataset.mv); if (to) { moveTask(t, sp, to); save(); renderSpheres(); renderMain(); } };
+  m.querySelector('button').focus();
+}
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.sphmenu, [data-td="sph"]')) document.querySelectorAll('.sphmenu').forEach((m) => m.remove()); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.sphmenu').forEach((m) => m.remove()); });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-td]'); if (!b) return;
   const a = b.dataset.td;
@@ -1711,7 +1747,7 @@ document.addEventListener('click', (e) => {
   const it = b.closest('.titem'), sp = D.spheres.find((x) => x.id === it.dataset.sid), t = sp && sp.tasks.find((x) => x.id === it.dataset.tid); if (!t) return;
   if (a === 'done') { setStatus(t, tStatus(t) === 'done' ? firstCol(sp) : 'done'); save(); renderSpheres(); renderMain(); renderToday(); }
   if (a === 'rm') { D.today = D.today.filter((r) => r.tid !== t.id); save(); renderToday(); }
-  if (a === 'go') { D.current = sp.id; save(); renderSpheres(); renderMain(); }
+  if (a === 'sph') { e.stopPropagation(); sphMenu(b, sp, t); }
 });
 
 /* ---------- панелька форматування для стікерів ---------- */
