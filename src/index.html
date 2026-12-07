@@ -315,6 +315,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
     <div style="display:flex;gap:8px;align-items:center">
       <span class="save" id="saveState"></span>
       <button class="pill pomo" id="pomoBtn" title="Таймер Помодоро" aria-label="Таймер Помодоро"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-4.5 0-8 3-8 7s3.5 7 8 7 8-3 8-7-3.5-7-8-7z" fill="#E5484D"/><path d="M12 7c-1-2-3-2.5-4.5-2 1.5.3 2.5 1 3 2M12 7c1-2 3-2.5 4.5-2-1.5.3-2.5 1-3 2M12 7V3.5" stroke="#2F9E44" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span id="pomoTime">25:00</span></button>
+      <button class="pill" id="openCanvas" title="Полотно: дошка для ідей і планів" aria-label="Полотно"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="9" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/><path d="M10 8.5h4M6.5 13v4.5H14"/></svg>Полотно</button>
       <button class="pill" id="openStats" title="Де пройшов час" aria-label="Статистика часу"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика</button>
       <button class="pill" id="openSettings" aria-label="Налаштування">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -545,6 +546,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
   </form>
 </dialog>
 
+<script src="canvas.js"></script>
 <script>
 (() => {
 const KEY = 'hub-data-v1', FILE = 'hub-data.json';
@@ -631,7 +633,7 @@ const idb = (mode, fn) => new Promise((res, rej) => {
 const setState = (t, warn) => { const el = $('#saveState'); el.textContent = t; el.classList.toggle('warn', !!warn); };
 function save() {
   D.savedAt = new Date().toISOString();
-  localStorage.setItem(KEY, JSON.stringify(D));
+  try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { if (!APP) setState('Забагато даних для браузера (фото на полотні)', true); }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(writeFile, 400);
 }
@@ -880,6 +882,7 @@ if (APP && window.__TAURI__.event) {
   const onDrop = (ev) => {
     const pl = ev.payload || {}; if (pl.type && pl.type !== 'drop') return;
     const p = (pl.paths || [])[0]; if (!p || Date.now() - lastDrop < 300) return; lastDrop = Date.now();
+    if (window.HubCanvas && HubCanvas.isOpen()) { const dpr = devicePixelRatio || 1, pos = pl.position; HubCanvas.dropPaths(pl.paths, pos ? pos.x / dpr : null, pos ? pos.y / dpr : null); return; }
     let nameEl, urlEl;
     if ($('#lnkDlg').open) { nameEl = $('#ulName'); urlEl = $('#ulUrl'); }
     else {
@@ -900,7 +903,8 @@ function renderMain() {
   m.innerHTML = `
     <div class="mh"><span style="width:18px;height:18px;border-radius:6px;background:${esc(s.color)}"></span>
       <h2>${esc(s.name)}</h2><span class="hint">${esc(s.sub)}</span>
-      <button class="ghost" id="editSphere" style="margin-left:auto">Змінити сферу</button></div>
+      <button class="ghost" id="sphCanvas" style="margin-left:auto" title="${s.board ? 'Відкрити полотно цієї сфери' : 'Створити окреме полотно для цієї сфери'}">${s.board ? 'Полотно сфери' : '+ Полотно сфери'}</button>
+      <button class="ghost" id="editSphere">Змінити сферу</button></div>
     <div class="grid2">
       <section class="box mkan" style="grid-column:1/-1"><div class="th"><h3>Зробити</h3><div class="seg" role="group" aria-label="Вигляд задач"><button type="button" data-tview="kan" class="${tv === 'kan' ? 'on' : ''}">Канбан</button><button type="button" data-tview="list" class="${tv === 'list' ? 'on' : ''}">Список</button></div></div>
         ${tv === 'list' ? taskList(s) : `<div class="kan" style="grid-template-columns:repeat(${cols(s).length},minmax(112px,1fr)) 34px">${cols(s).map(({ id: st, name: title, color: col }, ci, CL) => { const list = s.tasks.filter((t) => stOf(s, t) === st); return `
@@ -1856,7 +1860,22 @@ function openSphere(s) {
   $('#dDel').hidden = !s; $('#sphDlg').showModal();
 }
 $('#addSphere').onclick = () => openSphere(null);
-$('#main').addEventListener('click', (e) => { if (e.target.id === 'editSphere') openSphere(cur()); });
+$('#main').addEventListener('click', (e) => { if (e.target.id === 'editSphere') openSphere(cur()); if (e.target.id === 'sphCanvas') HubCanvas.openSphere(cur()); });
+/* ---------- полотно (canvas.js): загальне + окреме для кожної сфери ---------- */
+HubCanvas.init({
+  getD: () => D,
+  save,
+  openUrl: (u) => {
+    if (/^[a-z]:[\\/]/i.test(u) || /^\\\\/.test(u)) { if (APP) inv('open_local', { path: u }).catch((err) => setState(String(err), true)); return; }
+    const url = safeUrl(u); if (url === '#') return;
+    if (APP) inv('plugin:opener|open_url', { url }).catch(() => {}); else window.open(url, '_blank', 'noopener');
+  },
+  readImage: (path) => inv('read_image', { path }),
+  onOpen: () => { document.body.style.zoom = ''; },
+  onClose: () => { fit(); renderSpheres(); renderMain(); },
+  changed: () => {}
+});
+$('#openCanvas').onclick = () => HubCanvas.open('root');
 $('#sphDlg').addEventListener('close', () => {
   const r = $('#sphDlg').returnValue; const n = $('#dName').value.trim();
   if (r === 'del' && editingSphere) {

@@ -189,6 +189,40 @@ fn open_local(app: AppHandle, path: String) -> Result<(), String> {
     app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Читає картинку з компа (перетягнута на полотно) і віддає data:URL. До 25 МБ.
+#[tauri::command]
+fn read_image(path: String) -> Result<String, String> {
+    let p = PathBuf::from(&path);
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        _ => return Err("Це не картинка".into()),
+    };
+    let meta = std::fs::metadata(&p).map_err(|e| e.to_string())?;
+    if meta.len() > 25 * 1024 * 1024 {
+        return Err("Картинка завелика".into());
+    }
+    let bytes = std::fs::read(&p).map_err(|e| e.to_string())?;
+    Ok(format!("data:{};base64,{}", mime, b64(&bytes)))
+}
+
+fn b64(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    for c in data.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    out
+}
+
 /* ---------- Google Календар напряму (OAuth для програми на компі) ---------- */
 use std::sync::Mutex;
 use tauri_plugin_http::reqwest;
@@ -703,7 +737,7 @@ pub fn run() {
                 let _ = w.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, notify, usage_get, usage_enable, usage_clear])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, notify, usage_get, usage_enable, usage_clear, read_image])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }
