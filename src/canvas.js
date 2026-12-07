@@ -30,10 +30,13 @@ const CSS = `
 #cv .cv-vp{position:absolute;left:78px;top:52px;right:0;bottom:0;overflow:hidden;touch-action:none;background-color:#f3f1ec;background-image:radial-gradient(#d6d2c8 1.1px,transparent 1.2px)}
 #cv .cv-vp.panning{cursor:grabbing}
 #cv .cv-world{position:absolute;left:0;top:0;transform-origin:0 0}
-#cv .cv-wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
-#cv .cv-wires path.hit{stroke:transparent;stroke-width:14;fill:none;pointer-events:stroke;cursor:pointer}
+#cv .cv-wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5}
+#cv .cv-layer{position:relative;z-index:1}
+#cv .card.dragging{z-index:999}
+#cv .cv-wires path.hit{stroke:transparent;stroke-width:10;fill:none;pointer-events:stroke;cursor:pointer}
 #cv .cv-wires path.w{stroke:#8d929b;stroke-width:2;fill:none}
 #cv .cv-wires path.w.on{stroke:var(--cvA);stroke-width:2.5}
+#cv .cv-wires circle.hnd{fill:#fff;stroke:var(--cvA);stroke-width:2;pointer-events:all;cursor:move;vector-effect:non-scaling-stroke}
 #cv .cv-band{position:absolute;border:1.5px dashed var(--cvA);background:rgba(226,104,60,.07);display:none;pointer-events:none;z-index:30}
 #cv .card{position:absolute;background:var(--cc,#fff);border-radius:6px;box-shadow:0 1px 2px rgba(30,30,40,.08),0 4px 14px rgba(30,30,40,.06);user-select:none;min-height:20px;color:#23262b}
 #cv .card.in-col{position:relative;left:auto!important;top:auto!important;width:auto!important;margin:0 0 8px}
@@ -73,20 +76,27 @@ const CSS = `
 #cv .go:hover{background:var(--cvA);color:#fff;border-color:var(--cvA)}
 #cv .urlin{margin:12px;width:calc(100% - 24px);border:1px solid var(--cvLine);border-radius:6px;padding:8px 10px;font:inherit;font-size:13px;outline:none}
 #cv .urlin:focus{border-color:var(--cvA)}
+#cv .tbl{border-collapse:collapse;width:100%;table-layout:fixed}
+#cv .tbl td{border:1px solid #e3e0d8;vertical-align:top;padding:0}
+#cv .tbl tr:first-child td{background:rgba(91,124,250,.10);font-weight:600}
+#cv .tbl .cell{padding:6px 8px;font-size:13px;line-height:1.4;min-height:30px}
+#cv .tblf{justify-content:flex-start;gap:14px;padding:6px 10px;opacity:0}
+#cv .t-table:hover .tblf,#cv .t-table.sel .tblf{opacity:1}
+#cv .t-table{padding:0;overflow:visible}
 #cv .t-image img{display:block;width:100%;border-radius:6px 6px 0 0;pointer-events:none}
 #cv .t-image .cap{font-size:13px;color:var(--cvMute);padding:8px 12px;min-height:0}
-#cv .t-column{--cc:#e9e6df;padding-bottom:4px}
-#cv .colhead{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;cursor:grab}
-#cv .colhead .ct{flex:1;font-weight:700;font-size:14px;min-height:0}
-#cv .colhead .cnt{font-size:12px;color:var(--cvMute);background:rgba(255,255,255,.6);border-radius:10px;padding:1px 8px}
+#cv .t-column{--cc:#f6f5f2;padding-bottom:4px;box-shadow:0 1px 2px rgba(30,30,40,.08),0 0 0 1px #e8e5de}
+#cv .colhead{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 12px 10px;cursor:grab;text-align:center}
+#cv .colhead .ct{font-weight:600;font-size:16px;min-height:0;max-width:100%}
+#cv .colhead .cnt{font-size:12px;color:var(--cvMute)}
 #cv .colbody{padding:0 8px;min-height:60px}
 #cv .colbody .empty{border:1.5px dashed #c9c5bb;border-radius:6px;color:#9a9890;font-size:12px;text-align:center;padding:18px 8px;margin-bottom:8px}
 #cv .ph{height:4px;background:var(--cvA);border-radius:2px;margin:-2px 0 6px}
 #cv .t-board{--cc:transparent;box-shadow:none;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 #cv .t-board.sel{outline-style:dashed;outline-offset:2px}
-#cv .bicon{width:84px;height:84px;border-radius:16px;background:var(--bc,#5b7cfa);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:16px;cursor:pointer;box-shadow:0 2px 6px rgba(30,30,40,.15)}
+#cv .bicon{width:64px;height:64px;border-radius:12px;background:var(--bc,#5b7cfa);display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:13px;cursor:pointer;box-shadow:0 2px 6px rgba(30,30,40,.15)}
 #cv .bicon i{background:rgba(255,255,255,.85);border-radius:3px}
-#cv .t-board .bn{font-weight:600;font-size:14px;min-height:0;max-width:100%}
+#cv .t-board .bn{font-weight:600;font-size:13.5px;min-height:0;max-width:100%}
 #cv .t-board .bm{font-size:12px;color:var(--cvMute)}
 #cv .t-board .bs{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border-radius:99px;padding:2px 9px;background:#f1efe9;color:#5e5b55}
 #cv .t-board .bs i{width:8px;height:8px;border-radius:3px;display:block}
@@ -128,6 +138,8 @@ const HTML = `
   <div class="cv-tool" data-t="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Нотатка</div>
   <div class="cv-tool" data-t="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4" width="5" height="5" rx="1"/><path d="m4.8 6.5 1.2 1.2 2-2.2M11 6.5h9.5"/><rect x="3.5" y="14" width="5" height="5" rx="1"/><path d="M11 16.5h9.5"/></svg>Чекліст</div>
   <div class="cv-tool" data-t="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>Посилання</div>
+  <div class="cv-tool" data-t="line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 19 18 6"/><path d="M11 6h7v7"/></svg>Лінія</div>
+  <div class="cv-tool" data-t="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9 4v16M15 4v16"/></svg>Таблиця</div>
   <div class="cv-tool" data-t="image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>Зображення</div>
   <div class="cv-tool" data-t="heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 5v14M18 5v14M6 12h12"/></svg>Заголовок</div>
   <div class="cv-tsep"></div>
@@ -151,7 +163,8 @@ const HTML = `
     <li>Рухати полотно: затисни <kbd>Пробіл</kbd> або колесо миші й тягни.</li>
     <li>Клік по тексту — редагувати. Тягни картку — перемістити.</li>
     <li>Кинь картку в <b>колонку</b>, щоб скласти список, або на <b>дошку</b> — щоб перенести всередину.</li>
-    <li>Потягни <b>крапку</b> з правого краю картки на іншу — буде стрілка.</li>
+    <li>Потягни <b>крапку</b> з правого краю картки на іншу — буде стрілка. Інструмент <b>«Лінія»</b> — вільна стрілка: тягни її кінці, кинь кінець на картку — прив'яжеться.</li>
+    <li>У <b>таблиці</b>: <kbd>Tab</kbd> — наступна клітинка, <kbd>Enter</kbd> — нижче.</li>
     <li>Фото: перетягни з Провідника або встав <kbd>Ctrl+V</kbd>.</li>
     <li>Виділи дошку → «Прив'язати до сфери», і вона відкриватиметься зі сфери.</li>
     <li><kbd>Delete</kbd> видалити, <kbd>Ctrl+D</kbd> дублювати, <kbd>Ctrl+Z</kbd> скасувати.</li>
@@ -313,10 +326,30 @@ function renderItem(it) {
       const img = h('img'); img.src = it.src; img.draggable = false; img.onload = () => drawWires(); el.append(img);
       el.append(ed('cap txt', it, 'caption', 'Підпис…', false)); break;
     }
+    case 'table': {
+      const tb = h('table', 'tbl'), cols = Math.max(1, ...it.rows.map((r) => r.length));
+      it.rows.forEach((r, ri) => {
+        const tr = h('tr');
+        for (let ci = 0; ci < cols; ci++) {
+          if (r[ci] == null) r[ci] = '';
+          const td = h('td'); const c = ed('cell', r, ci, '', false, () => { const nx = cardEl(it.id).querySelector(`[data-rc="${ri + 1}-${ci}"]`); if (nx) focusEnd(nx); else { snap(); it.rows.push(Array(cols).fill('')); render(); save(); focusEnd(cardEl(it.id).querySelector(`[data-rc="${ri + 1}-${ci}"]`)); } });
+          c.dataset.rc = ri + '-' + ci;
+          c.addEventListener('keydown', (ev) => { if (ev.key === 'Tab') { ev.preventDefault(); const n = ri * cols + ci + (ev.shiftKey ? -1 : 1); const nx = cardEl(it.id).querySelector(`[data-rc="${Math.floor(n / cols)}-${(n % cols + cols) % cols}"]`); if (nx) focusEnd(nx); } });
+          td.append(c); tr.append(td);
+        }
+        tb.append(tr);
+      });
+      el.append(tb);
+      const f = h('div', 'tfoot tblf'), ar = h('button', 'addrow', '+ рядок'), ac = h('button', 'addrow', '+ стовпчик');
+      ar.onclick = () => { snap(); it.rows.push(Array(cols).fill('')); render(); save(); };
+      ac.onclick = () => { snap(); it.rows.forEach((r) => r.push('')); it.w = (it.w || 460) + 120; render(); save(); };
+      f.append(ar, ac); el.append(f);
+      break;
+    }
     case 'column': {
       const hd = h('div', 'colhead'); hd.append(ed('ct', it, 'title', 'Назва колонки', false));
       const kids = (it.kids || []).map(find).filter(Boolean);
-      hd.append(h('span', 'cnt', String(kids.length))); el.append(hd);
+      hd.append(h('div', 'cnt', kids.length + ' ' + plural(kids.length, 'картка', 'картки', 'карток'))); el.append(hd);
       const body = h('div', 'colbody'); body.dataset.col = it.id;
       kids.forEach((k) => body.append(renderItem(k)));
       if (!kids.length) body.append(h('div', 'empty', 'Перетягни картки сюди'));
@@ -364,17 +397,30 @@ function wirePath(a, b) {
   const p = edgePt(a, bc.x, bc.y), e = edgePt(b, ac.x, ac.y), L = Math.max(1, Math.hypot(p.x - e.x, p.y - e.y));
   return `M${p.x},${p.y} L${e.x + (p.x - e.x) * 6 / L},${e.y + (p.y - e.y) * 6 / L}`;
 }
+// кінці лінії: край картки (якщо прив'язана) або вільна точка
+function lineEnds(l) {
+  const ea = l.from && cardEl(l.from), eb = l.to && cardEl(l.to);
+  const ra = ea ? elRect(ea) : null, rb = eb ? elRect(eb) : null;
+  const ca = ra ? { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 } : l.a, cb = rb ? { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 } : l.b;
+  if (!ca || !cb) return null;
+  const p = ra ? edgePt(ra, cb.x, cb.y) : ca; let q = rb ? edgePt(rb, ca.x, ca.y) : cb;
+  if (rb) { const L = Math.max(1, Math.hypot(p.x - q.x, p.y - q.y)); q = { x: q.x + (p.x - q.x) * 6 / L, y: q.y + (p.y - q.y) * 6 / L }; }
+  return { p, q };
+}
 function drawWires() {
   if (!isOpen) return;
   wg.innerHTML = '';
   const ns = 'http://www.w3.org/2000/svg';
-  B().links = B().links.filter((l) => find(l.from) && find(l.to));
+  B().links = B().links.filter((l) => (l.from ? find(l.from) : l.a) && (l.to ? find(l.to) : l.b));
   B().links.forEach((l) => {
-    const ea = cardEl(l.from), eb = cardEl(l.to); if (!ea || !eb) return;
-    const d = wirePath(elRect(ea), elRect(eb));
-    const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'w' + (selLink === l.id ? ' on' : '')); p.setAttribute('marker-end', selLink === l.id ? 'url(#cvAhOn)' : 'url(#cvAh)');
+    const e = lineEnds(l); if (!e) return;
+    const d = `M${e.p.x},${e.p.y} L${e.q.x},${e.q.y}`, on = selLink === l.id;
+    const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'w' + (on ? ' on' : ''));
+    if (l.dash) p.setAttribute('stroke-dasharray', '7 6');
+    if (l.head !== false) p.setAttribute('marker-end', on ? 'url(#cvAhOn)' : 'url(#cvAh)');
     const hp = document.createElementNS(ns, 'path'); hp.setAttribute('d', d); hp.setAttribute('class', 'hit'); hp.dataset.link = l.id;
     wg.append(p, hp);
+    if (on) ['a', 'b'].forEach((end) => { const pt = end === 'a' ? e.p : e.q; const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('r', 6 / V().z); c.setAttribute('class', 'hnd'); c.dataset.link = l.id; c.dataset.end = end; wg.append(c); });
   });
   if (tempWire) { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', tempWire); p.setAttribute('class', 'w on'); p.setAttribute('marker-end', 'url(#cvAhOn)'); p.setAttribute('stroke-dasharray', '6 5'); wg.append(p); }
 }
@@ -410,8 +456,11 @@ function updateSelbar() {
   selbar.innerHTML = '';
   const btn = (t, fn, cls) => { const b = h('button', 'cv-b' + (cls ? ' ' + cls : ''), t); b.onclick = fn; selbar.append(b); return b; };
   if (selLink) {
-    btn('Розвернути', () => { snap(); const l = B().links.find((l) => l.id === selLink); [l.from, l.to] = [l.to, l.from]; drawWires(); save(); });
-    btn('Видалити стрілку', () => { snap(); B().links = B().links.filter((l) => l.id !== selLink); selLink = null; drawWires(); updateSelbar(); save(); }, 'del');
+    const L = B().links.find((l) => l.id === selLink);
+    btn(L && L.dash ? 'Суцільна' : 'Пунктир', () => { snap(); L.dash = !L.dash; drawWires(); updateSelbar(); save(); });
+    btn(L && L.head === false ? 'Зі стрілкою' : 'Без стрілки', () => { snap(); L.head = L.head === false; drawWires(); updateSelbar(); save(); });
+    btn('Розвернути', () => { snap(); [L.from, L.to] = [L.to, L.from]; [L.a, L.b] = [L.b, L.a]; drawWires(); save(); });
+    btn('Видалити лінію', () => { snap(); B().links = B().links.filter((l) => l.id !== selLink); selLink = null; drawWires(); updateSelbar(); save(); }, 'del');
     selbar.style.display = 'flex'; return;
   }
   if (!sel.size) { selbar.style.display = 'none'; return; }
@@ -428,6 +477,7 @@ function updateSelbar() {
     const sb = btn(sphereOf(it.board) ? 'Сфера: ' + sphereOf(it.board).name + ' ▾' : 'Прив\'язати до сфери ▾', () => sphereMenu(sb, it.board));
   }
   if (items.length === 1 && items[0].type === 'link' && items[0].url) btn('Змінити адресу', () => { snap(); items[0].url = ''; render(); save(); const i = cardEl(items[0].id).querySelector('input'); if (i) i.focus(); });
+  if (items.length === 1 && items[0].type === 'table') { const t = items[0]; btn('− рядок', () => { if (t.rows.length > 1) { snap(); t.rows.pop(); render(); save(); } }); btn('− стовпчик', () => { if (t.rows[0].length > 1) { snap(); t.rows.forEach((r) => r.pop()); t.w = Math.max(200, (t.w || 460) - 120); render(); save(); } }); }
   btn('Дублювати', duplicate);
   btn('Видалити', delSel, 'del');
   selbar.style.display = 'flex';
@@ -441,10 +491,12 @@ function makeItem(type, x, y) {
   if (type === 'todo') { it.w = 250; it.title = ''; it.todos = [{ t: '', d: false }]; }
   if (type === 'link') { it.w = 270; it.url = ''; it.title = ''; }
   if (type === 'column') { it.w = 280; it.title = ''; it.kids = []; }
+  if (type === 'table') { it.w = 460; it.rows = [['', '', ''], ['', '', ''], ['', '', '']]; }
   if (type === 'board') { const b = newBoard('', curId); C().boards[b.id] = b; it.board = b.id; it.w = 130; it.color = BOARDC[Object.keys(C().boards).length % BOARDC.length]; }
   return it;
 }
 function addItem(type, x, y, drop) {
+  if (type === 'line') { snap(); const l = { id: uid(), from: null, to: null, a: { x: Math.round(x), y: Math.round(y + 40) }, b: { x: Math.round(x + 180), y: Math.round(y + 40) }, dash: true }; B().links.push(l); sel.clear(); selLink = l.id; render(); save(); return; }
   if (type === 'image') { pendingImgPos = { x, y, drop }; q('.cv-imgin').click(); return; }
   snap();
   const it = makeItem(type, x, y); B().items.push(it);
@@ -598,7 +650,13 @@ function onDown(e) {
   const t = e.target;
   if (e.button === 1 || spaceDown) { e.preventDefault(); act = { k: 'pan', sx: e.clientX, sy: e.clientY, ox: V().x, oy: V().y, moved: false }; vp.classList.add('panning'); return; }
   q('.cv-help').style.display = 'none'; if (!t.closest('.cv-menu')) closeMenu();
-  if (t.dataset && t.dataset.link) { selLink = t.dataset.link; sel.clear(); updateSelbar(); drawWires(); return; }
+  if (t.dataset && t.dataset.link) {
+    const l = B().links.find((x) => x.id === t.dataset.link); e.preventDefault();
+    if (t.dataset.end) { snap(); act = { k: 'end', l, end: t.dataset.end }; return; }
+    selLink = l.id; sel.clear(); updateSelbar(); drawWires();
+    const en = lineEnds(l); if (en && (!l.from || !l.to)) act = { k: 'line', l, sx: e.clientX, sy: e.clientY, oa: en.p, ob: en.q, moved: false };
+    return;
+  }
   if (t.classList.contains('cn')) { e.preventDefault(); act = { k: 'wire', from: t.closest('.card').dataset.id }; return; }
   if (t.classList.contains('rs')) { const it = find(t.closest('.card').dataset.id); snap(); e.preventDefault(); act = { k: 'resize', it, sx: e.clientX, ow: it.w || cardEl(it.id).offsetWidth }; return; }
   const card = t.closest('.card');
@@ -655,6 +713,18 @@ function onMove(e) {
     [...layer.children].forEach((c) => { const b = c.getBoundingClientRect(); if (b.left < x + w && b.right > x && b.top < y + hh && b.bottom > y) sel.add(c.dataset.id); });
     updateSelbar(); return;
   }
+  if (act.k === 'end') {
+    const p = toWorld(e.clientX, e.clientY), l = act.l, idk = act.end === 'a' ? 'from' : 'to', ptk = act.end;
+    const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest('#cv .card'), other = act.end === 'a' ? l.to : l.from;
+    if (dropHL) dropHL.classList.remove('droptarget'); dropHL = null;
+    if (c && c.dataset.id !== other) { dropHL = c; c.classList.add('droptarget'); }
+    l[idk] = null; l[ptk] = { x: Math.round(p.x), y: Math.round(p.y) }; drawWires(); return;
+  }
+  if (act.k === 'line') {
+    const dx = (e.clientX - act.sx) / z, dy = (e.clientY - act.sy) / z; if (!act.moved) { if (Math.hypot(dx, dy) * z < 4) return; act.moved = true; snap(); }
+    const l = act.l; if (!l.from) l.a = { x: Math.round(act.oa.x + dx), y: Math.round(act.oa.y + dy) }; if (!l.to) l.b = { x: Math.round(act.ob.x + dx), y: Math.round(act.ob.y + dy) };
+    drawWires(); return;
+  }
   if (act.k === 'wire') {
     const a = elRect(cardEl(act.from)), p = toWorld(e.clientX, e.clientY), s = edgePt(a, p.x, p.y);
     tempWire = `M${s.x},${s.y} L${p.x},${p.y}`;
@@ -688,9 +758,15 @@ function onUp(e) {
   }
   if (a.k === 'resize') { save(); drawWires(); return; }
   if (a.k === 'band') { band.style.display = 'none'; return; }
+  if (a.k === 'end') {
+    const l = a.l, idk = a.end === 'a' ? 'from' : 'to';
+    if (dropHL) { l[idk] = dropHL.dataset.id; delete l[a.end]; dropHL.classList.remove('droptarget'); dropHL = null; }
+    drawWires(); save(); return;
+  }
+  if (a.k === 'line') { if (a.moved) save(); return; }
   if (a.k === 'wire') {
     tempWire = null;
-    if (dropHL) { dropHL.classList.remove('droptarget'); const to = dropHL.dataset.id; dropHL = null; if (!B().links.some((l) => l.from === a.from && l.to === to)) { snap(); B().links.push({ id: uid(), from: a.from, to }); save(); } }
+    if (dropHL) { dropHL.classList.remove('droptarget'); const to = dropHL.dataset.id; dropHL = null; if (!B().links.some((l) => l.from === a.from && l.to === to)) { snap(); B().links.push({ id: uid(), from: a.from, to, dash: true }); save(); } }
     drawWires();
   }
 }
