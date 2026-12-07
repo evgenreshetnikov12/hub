@@ -1711,7 +1711,7 @@ function renderToday() {
     ${doneN ? '<button class="ghost" data-td="clear" style="align-self:flex-start;font-size:13px">Прибрати виконані</button>' : ''}
     <form class="add tdadd" id="tdAdd"><input id="tdIn" placeholder="Нова задача на сьогодні…" aria-label="Нова задача на сьогодні" autocomplete="off"><button aria-label="Додати">+</button></form>`;
 }
-const tdSph = () => { const id = D.settings.tdSph; return D.spheres.some((x) => x.id === id) ? id : (D.current || D.spheres[0]?.id); };
+const tdSph = () => D.current || D.spheres[0]?.id;
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-tdsph]'); if (!b) return; D.settings.tdSph = b.dataset.tdsph; save(); const v = $('#tdIn').value; renderToday(); $('#tdIn').value = v; $('#tdIn').focus(); });
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'tdAdd') return; e.preventDefault();
