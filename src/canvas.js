@@ -82,8 +82,9 @@ const CSS = `
 #cv .colbody{padding:0 8px;min-height:60px}
 #cv .colbody .empty{border:1.5px dashed #c9c5bb;border-radius:6px;color:#9a9890;font-size:12px;text-align:center;padding:18px 8px;margin-bottom:8px}
 #cv .ph{height:4px;background:var(--cvA);border-radius:2px;margin:-2px 0 6px}
-#cv .t-board{padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-#cv .bicon{width:64px;height:64px;border-radius:14px;background:var(--bc,#5b7cfa);display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:12px;cursor:pointer}
+#cv .t-board{--cc:transparent;box-shadow:none;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+#cv .t-board.sel{outline-style:dashed;outline-offset:2px}
+#cv .bicon{width:84px;height:84px;border-radius:16px;background:var(--bc,#5b7cfa);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:16px;cursor:pointer;box-shadow:0 2px 6px rgba(30,30,40,.15)}
 #cv .bicon i{background:rgba(255,255,255,.85);border-radius:3px}
 #cv .t-board .bn{font-weight:600;font-size:14px;min-height:0;max-width:100%}
 #cv .t-board .bm{font-size:12px;color:var(--cvMute)}
@@ -145,8 +146,9 @@ const HTML = `
   <ul>
     <li>Перетягни інструмент зліва на полотно (або просто клацни).</li>
     <li><b>Подвійний клік</b> по порожньому місцю — нова нотатка.</li>
-    <li>Тягни фон — рухати полотно. <b>Колесо миші</b> — масштаб.</li>
-    <li><b>Shift + тягнути</b> по фону — виділити кілька карток.</li>
+    <li><b>Тягни по фону</b> лівою кнопкою — виділити картки рамкою.</li>
+    <li><b>Колесо миші</b> — гортати, <kbd>Shift</kbd>+колесо — вбік, <kbd>Ctrl</kbd>+колесо — масштаб.</li>
+    <li>Рухати полотно: затисни <kbd>Пробіл</kbd> або колесо миші й тягни.</li>
     <li>Клік по тексту — редагувати. Тягни картку — перемістити.</li>
     <li>Кинь картку в <b>колонку</b>, щоб скласти список, або на <b>дошку</b> — щоб перенести всередину.</li>
     <li>Потягни <b>крапку</b> з правого краю картки на іншу — буде стрілка.</li>
@@ -158,7 +160,7 @@ const HTML = `
 </div>
 <input type="file" class="cv-imgin" accept="image/*" multiple hidden>`;
 
-let H = null, root = null, curId = 'root', isOpen = false;
+let H = null, root = null, curId = 'root', isOpen = false, spaceDown = false, wheelT = null;
 const q = (s) => root.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 10);
 const COLORS = [['', '#ffffff'], ['yellow', '#fff2b8'], ['green', '#dcf2e2'], ['blue', '#dbe9ff'], ['pink', '#ffe0e8'], ['violet', '#ebe2ff'], ['gray', '#eceae5'], ['dark', '#2c2f35']];
@@ -439,7 +441,7 @@ function makeItem(type, x, y) {
   if (type === 'todo') { it.w = 250; it.title = ''; it.todos = [{ t: '', d: false }]; }
   if (type === 'link') { it.w = 270; it.url = ''; it.title = ''; }
   if (type === 'column') { it.w = 280; it.title = ''; it.kids = []; }
-  if (type === 'board') { const b = newBoard('', curId); C().boards[b.id] = b; it.board = b.id; it.w = 170; it.color = BOARDC[Object.keys(C().boards).length % BOARDC.length]; }
+  if (type === 'board') { const b = newBoard('', curId); C().boards[b.id] = b; it.board = b.id; it.w = 130; it.color = BOARDC[Object.keys(C().boards).length % BOARDC.length]; }
   return it;
 }
 function addItem(type, x, y, drop) {
@@ -594,6 +596,7 @@ const colIndex = (info) => { const col = find(info.col); const before = info.bef
 function onDown(e) {
   if (e.button === 2) return;
   const t = e.target;
+  if (e.button === 1 || spaceDown) { e.preventDefault(); act = { k: 'pan', sx: e.clientX, sy: e.clientY, ox: V().x, oy: V().y, moved: false }; vp.classList.add('panning'); return; }
   q('.cv-help').style.display = 'none'; if (!t.closest('.cv-menu')) closeMenu();
   if (t.dataset && t.dataset.link) { selLink = t.dataset.link; sel.clear(); updateSelbar(); drawWires(); return; }
   if (t.classList.contains('cn')) { e.preventDefault(); act = { k: 'wire', from: t.closest('.card').dataset.id }; return; }
@@ -612,8 +615,10 @@ function onDown(e) {
     return;
   }
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-  if (e.shiftKey) { act = { k: 'band', sx: e.clientX, sy: e.clientY, base: new Set(sel) }; return; }
-  act = { k: 'pan', sx: e.clientX, sy: e.clientY, ox: V().x, oy: V().y, moved: false };
+  if (e.button === 1 || spaceDown) { e.preventDefault(); act = { k: 'pan', sx: e.clientX, sy: e.clientY, ox: V().x, oy: V().y, moved: false }; return; }
+  if (!e.shiftKey && (sel.size || selLink)) { sel.clear(); selLink = null; updateSelbar(); drawWires(); }
+  e.preventDefault(); const gs = getSelection(); if (gs) gs.removeAllRanges();
+  act = { k: 'band', sx: e.clientX, sy: e.clientY, base: new Set(sel), moved: false };
 }
 function onMove(e) {
   if (!act || !isOpen) return;
@@ -643,6 +648,7 @@ function onMove(e) {
   }
   if (act.k === 'resize') { const it = act.it; it.w = Math.max(it.type === 'heading' ? 120 : 160, Math.round(act.ow + (e.clientX - act.sx) / z)); cardEl(it.id).style.width = it.w + 'px'; drawWires(); return; }
   if (act.k === 'band') {
+    if (!act.moved && Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 3) return; act.moved = true;
     const x = Math.min(e.clientX, act.sx), y = Math.min(e.clientY, act.sy), w = Math.abs(e.clientX - act.sx), hh = Math.abs(e.clientY - act.sy);
     const r = vp.getBoundingClientRect(); Object.assign(band.style, { display: 'block', left: (x - r.left) + 'px', top: (y - r.top) + 'px', width: w + 'px', height: hh + 'px' });
     sel = new Set(act.base);
@@ -661,7 +667,7 @@ function onMove(e) {
 function onUp(e) {
   if (!act || !isOpen) { act = null; return; }
   const a = act; act = null;
-  if (a.k === 'pan') { vp.classList.remove('panning'); if (!a.moved) { sel.clear(); if (selLink) { selLink = null; drawWires(); } updateSelbar(); } else save(); return; }
+  if (a.k === 'pan') { vp.classList.remove('panning'); if (a.moved) save(); return; }
   if (a.k === 'drag') {
     if (!a.moved) {
       const ce = a.target.closest('[contenteditable]');
@@ -699,8 +705,11 @@ function build() {
   vp.addEventListener('dblclick', (e) => { if (e.target !== vp && e.target !== world && e.target !== layer) return; const p = toWorld(e.clientX, e.clientY); addItem('note', p.x - 20, p.y - 20); });
   vp.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (e.ctrlKey || (Math.abs(e.deltaY) >= Math.abs(e.deltaX) && !e.shiftKey)) zoomAt(V().z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
-    else { V().x -= e.deltaX || e.deltaY; applyView(); save(); }
+    // як у дошках-полотнах: колесо гортає, Shift+колесо — вбік, Ctrl+колесо (або щипок на тачпаді) — масштаб
+    if (e.ctrlKey || e.metaKey) { zoomAt(V().z * Math.exp(-e.deltaY * (Math.abs(e.deltaY) < 50 ? 0.01 : 0.0015)), e.clientX, e.clientY); return; }
+    const k = e.deltaMode === 1 ? 32 : 1;
+    if (e.shiftKey && !e.deltaX) V().x -= e.deltaY * k; else { V().x -= e.deltaX * k; V().y -= e.deltaY * k; }
+    applyView(); clearTimeout(wheelT); wheelT = setTimeout(save, 300);
   }, { passive: false });
   q('.cv-top').addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]'); if (!a) return;
@@ -752,6 +761,7 @@ function build() {
     if (mod && e.code === 'KeyY' && !typing) { e.preventDefault(); e.stopPropagation(); redo(); return; }
     if (typing) return;
     e.stopPropagation();
+    if (e.code === 'Space') { e.preventDefault(); if (!spaceDown) { spaceDown = true; vp.style.cursor = 'grab'; } return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (selLink) { snap(); B().links = B().links.filter((l) => l.id !== selLink); selLink = null; drawWires(); updateSelbar(); save(); } else delSel(); }
     if (mod && e.code === 'KeyD') { e.preventDefault(); duplicate(); }
     if (mod && e.code === 'KeyA') { e.preventDefault(); sel = new Set(B().items.filter((i) => !i.col).map((i) => i.id)); updateSelbar(); }
@@ -762,6 +772,9 @@ function build() {
     if (e.key === 'Enter' && sel.size === 1) { const el = cardEl([...sel][0]); const f = el && el.querySelector('[contenteditable],input'); if (f) { e.preventDefault(); focusEnd(f); } }
   }, true);
   addEventListener('resize', () => isOpen && drawWires());
+  addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = false; vp.style.cursor = ''; } });
+  addEventListener('blur', () => { spaceDown = false; vp.style.cursor = ''; });
+  vp.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 }
 
 /* ---------- public ---------- */
