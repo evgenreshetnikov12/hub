@@ -388,6 +388,7 @@ html.mono,html.mono body{height:100%;overflow:hidden}
       </div>
     </div>
     <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sFit" style="width:20px;height:20px"> Вміщати все у вікно без прокрутки</label>
+    <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;flex-wrap:wrap"><input type="checkbox" id="sRem" style="width:20px;height:20px"> Сповіщати про події календаря за <input type="number" id="sRemMin" min="0" max="240" style="width:64px;height:32px;padding:0 8px"> хв і на початку</label>
     <div id="sAutoRow" hidden><label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sAuto" style="width:20px;height:20px"> Запускати хаб разом з Windows</label></div>
     <label>Де лежать дані</label>
     <div style="display:flex;gap:8px;align-items:center"><span class="hint" id="sFolder" style="flex:1;word-break:break-all">не обрано</span><button type="button" class="ghost" id="sPick">Змінити</button></div>
@@ -1635,9 +1636,10 @@ function pomoUi() {
   if (pomo.run) document.title = `${t} · ${PM[pomo.mode]}`; else document.title = 'Мій хаб';
 }
 const pomoFull = () => pmMin()[pomo.mode] * 60;
-function pomoSet(mode) { pomo.mode = mode; pomo.run = false; pomo.left = pomoFull(); if (APP) inv('pomo_alarm', { secs: 0 }).catch(() => {}); pomoUi(); }
-function pomoStart() { pomo.end = Date.now() + pomo.left * 1000; pomo.run = true; $('#pomoMsg').textContent = ''; if (APP) inv('pomo_alarm', { secs: pomo.left }).catch(() => {}); pomoUi(); }
-function pomoPause() { pomo.left = pomoLeft(); pomo.run = false; if (APP) inv('pomo_alarm', { secs: 0 }).catch(() => {}); pomoUi(); }
+function pomoSet(mode) { pomo.mode = mode; pomo.run = false; pomo.left = pomoFull(); if (APP) inv('pomo_alarm', { secs: 0, title: '', body: '' }).catch(() => {}); pomoUi(); }
+const pomoNote = () => pomo.mode === 'f' ? ['🍅 Помідор готовий!', `Час ${(pomo.streak + 1) % 4 === 0 ? 'довгої ' : ''}перерви. Встань, розімнись.`] : ['⏰ Перерва скінчилась', 'Повертаємось до роботи?'];
+function pomoStart() { pomo.end = Date.now() + pomo.left * 1000; pomo.run = true; $('#pomoMsg').textContent = ''; const [title, body] = pomoNote(); if (APP) inv('pomo_alarm', { secs: pomo.left, title, body }).catch(() => {}); pomoUi(); }
+function pomoPause() { pomo.left = pomoLeft(); pomo.run = false; if (APP) inv('pomo_alarm', { secs: 0, title: '', body: '' }).catch(() => {}); pomoUi(); }
 function beep() {
   try { const a = new (window.AudioContext || window.webkitAudioContext)();
     [0, .35, .7].forEach((t) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(a.destination);
@@ -1646,7 +1648,7 @@ function beep() {
 }
 function pomoFinish(skip) {
   if (!pomo.run && !skip) return;
-  pomo.run = false; if (APP && skip) inv('pomo_alarm', { secs: 0 }).catch(() => {});
+  pomo.run = false; if (APP && skip) inv('pomo_alarm', { secs: 0, title: '', body: '' }).catch(() => {});
   let msg;
   if (pomo.mode === 'f') {
     if (!skip) { D.pomoLog = D.pomoLog || {}; const k = pdKey(); D.pomoLog[k] = (D.pomoLog[k] || 0) + 1; save(); }
@@ -1656,6 +1658,33 @@ function pomoFinish(skip) {
   if (!skip) { beep(); if (!$('#pomoDlg').open) $('#pomoDlg').showModal(); }
 }
 setInterval(() => { if (pomo.run && pomoLeft() <= 0) pomoFinish(false); else if (pomo.run) pomoUi(); }, 1000);
+/* ---------- сповіщення про події календаря ---------- */
+const notify = (title, body) => { if (APP) inv('notify', { title, body }).catch(() => {}); };
+const remSent = new Set(JSON.parse(localStorage.getItem('hub-rem') || '[]'));
+function remMins(e) {
+  const base = D.settings.remMin ?? 10, r = e.g && e.g.raw && e.g.raw.reminders;
+  let m = [base];
+  if (r && Array.isArray(r.overrides) && r.overrides.length) m = r.overrides.map((o) => o.minutes);
+  return [...new Set([...m, 0])];
+}
+function checkReminders() {
+  if (D.settings.remOff || !icsEvents) return;
+  const now = Date.now(), today = new Date(); today.setHours(0, 0, 0, 0); const tm = new Date(+today + 864e5);
+  [...eventsOn(today), ...eventsOn(tm)].forEach((e) => {
+    if (e.all || e.pending) return;
+    remMins(e).forEach((m) => {
+      const at = +e.st - m * 6e4, key = `${e.title}|${+e.st}|${m}`;
+      if (now < at || now - at > 10 * 6e4 || remSent.has(key)) return;
+      remSent.add(key);
+      const hhmm = e.st.toTimeString().slice(0, 5) + (e.en ? '–' + e.en.toTimeString().slice(0, 5) : '');
+      const left = Math.max(0, Math.round((+e.st - now) / 6e4));
+      notify(m === 0 || left === 0 ? `▶ Почалось: ${e.title}` : `📅 Через ${left >= 60 && left % 60 === 0 ? (left / 60) + ' год' : left + ' хв'}: ${e.title}`, hhmm + (e.g && e.g.raw && e.g.raw.location ? ' · ' + e.g.raw.location : ''));
+    });
+  });
+  const keep = [...remSent].filter((k) => +k.split('|').slice(-2, -1)[0] > Date.now() - 2 * 864e5);
+  localStorage.setItem('hub-rem', JSON.stringify(keep));
+}
+setInterval(checkReminders, 20e3); setTimeout(checkReminders, 8e3);
 if (window.__TAURI__ && window.__TAURI__.event) window.__TAURI__.event.listen('pomo-done', () => { if (pomo.run) pomoFinish(false); });
 $('#pomoBtn').onclick = () => { const m = pmMin(); $('#pmF').value = m.f; $('#pmS').value = m.s; $('#pmL').value = m.l; pomoUi(); $('#pomoDlg').showModal(); };
 $('#pomoClose').onclick = () => $('#pomoDlg').close();
@@ -1821,13 +1850,13 @@ $('#sCity').addEventListener('input', () => {
     } catch (e) { $('#sCityRes').innerHTML = '<span class="hint">Немає зʼєднання з сервісом погоди.</span>'; }
   }, 300);
 });
-function openSettings() { $('#sFit').checked = !D.settings.noFit; pickedPlace = null; $('#sCityRes').innerHTML = ''; showPicked(); $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
+function openSettings() { $('#sRem').checked = D.settings.remOff !== true; $('#sRemMin').value = D.settings.remMin ?? 10; $('#sFit').checked = !D.settings.noFit; pickedPlace = null; $('#sCityRes').innerHTML = ''; showPicked(); $('#sCity').value = D.settings.city || ''; $('#sCal').value = D.settings.cal || ''; $('#settings').showModal(); }
 $('#openSettings').onclick = openSettings;
 $('#settings').addEventListener('close', () => {
   if ($('#settings').returnValue !== 'ok') return;
   const cityV = $('#sCity').value.trim();
   if (pickedPlace) D.settings.place = pickedPlace; else if (!D.settings.place || D.settings.place.name !== cityV) D.settings.place = null;
-  D.settings.city = cityV; D.settings.cal = $('#sCal').value.split(/\s+/).map((x) => x.trim()).filter(Boolean).join('\n'); D.settings.noFit = !$('#sFit').checked; refit();
+  D.settings.city = cityV; D.settings.cal = $('#sCal').value.split(/\s+/).map((x) => x.trim()).filter(Boolean).join('\n'); D.settings.noFit = !$('#sFit').checked; D.settings.remOff = !$('#sRem').checked; D.settings.remMin = Math.max(0, Math.min(240, +$('#sRemMin').value || 0)); refit();
   save(); renderWeek(); loadWeather(); loadIcs(true);
   if (APP) inv($('#sAuto').checked ? 'plugin:autostart|enable' : 'plugin:autostart|disable').catch(() => {});
 });

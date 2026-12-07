@@ -450,7 +450,7 @@ fn toggle_main(app: &AppHandle) {
 static POMO_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[tauri::command]
-fn pomo_alarm(app: AppHandle, secs: u64) -> u64 {
+fn pomo_alarm(app: AppHandle, secs: u64, title: String, body: String) -> u64 {
     use std::sync::atomic::Ordering;
     let g = POMO_GEN.fetch_add(1, Ordering::SeqCst) + 1;
     if secs > 0 {
@@ -459,6 +459,7 @@ fn pomo_alarm(app: AppHandle, secs: u64) -> u64 {
             if POMO_GEN.load(Ordering::SeqCst) != g {
                 return;
             }
+            show_toast(&app, &title, &body);
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
                 let _ = w.show();
@@ -469,6 +470,19 @@ fn pomo_alarm(app: AppHandle, secs: u64) -> u64 {
         });
     }
     g
+}
+
+fn show_toast(app: &AppHandle, title: &str, body: &str) {
+    use tauri_plugin_notification::NotificationExt;
+    if title.is_empty() {
+        return;
+    }
+    let _ = app.notification().builder().title(title).body(body).show();
+}
+
+#[tauri::command]
+fn notify(app: AppHandle, title: String, body: String) {
+    show_toast(&app, &title, &body);
 }
 
 /* ---------- Облік часу в програмах (тільки назва програми і секунди, локально) ---------- */
@@ -646,6 +660,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
@@ -688,7 +703,7 @@ pub fn run() {
                 let _ = w.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, usage_get, usage_enable, usage_clear])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, notify, usage_get, usage_enable, usage_clear])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }
