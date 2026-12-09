@@ -250,6 +250,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .titem.done .chk{background:#0E9F6E;border-color:#0E9F6E}.titem.done .tt{text-decoration:line-through;color:var(--mute)}
 .titem .tt{flex:1;min-width:0;font-size:14px;line-height:1.3}.titem .ttx{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tdlist.c1 .titem .tsph,.tdlist.c2 .titem .tsph{display:none}
+.titem .tsdot{display:block;width:14px;height:14px;flex:none;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);padding:0;cursor:pointer}.titem .tsdot:hover{transform:scale(1.25)}.tdlist.c1 .titem .tsdot,.tdlist.c2 .titem .tsdot{display:block}
 .titem .x{width:22px;height:22px}.tdlist.c2 .titem .tt{font-size:12.5px;line-height:1.15}.tdlist.c2 .titem .chk{width:16px;height:16px;border-radius:5px}.tdlist.c2 .titem .chk svg{width:9px;height:9px}.titem .tsph{display:block;font-size:11px;color:var(--mute);cursor:pointer;background:none;border:0;padding:0;text-align:left}.titem .tsph:hover{color:var(--blue)}
 .tdadd{display:flex;gap:6px;margin-top:auto;padding-top:6px}.tdadd input{height:38px;font-size:14px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}.tdadd input:focus{box-shadow:0 0 0 2px var(--blue)}.tdadd>button{height:38px;padding:0 13px;background:var(--ink);color:#fff;border-radius:10px;border:0;font-weight:700;cursor:pointer}
 .tdsph{display:flex;flex-wrap:wrap;gap:4px;width:100%}.tdsph button{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 8px;border-radius:99px;background:#F1EEE7;color:var(--mute);border:0;cursor:pointer}
@@ -1869,6 +1870,7 @@ function renderToday() {
       return `<div class="titem ${dn ? 'done' : ''} ${t.fire ? 'fire' : ''}" data-tid="${t.id}" data-sid="${sp.id}" style="border-left:4px solid ${esc(sp.color)}">
         <button class="chk" data-td="done" aria-label="${dn ? 'Повернути' : 'Виконано'}">${dn ? CHK : ''}</button>
         <span class="tt" title="${esc(t.text)}"><span class="ttx">${esc(t.text)}</span><button type="button" class="tsph" data-td="sph" title="Змінити сферу" aria-label="Сфера: ${esc(sp.name)}. Змінити">${esc(sp.name)} ▾</button></span>
+        <button type="button" class="tsdot" data-td="sph" title="Сфера: ${esc(sp.name)} — змінити" aria-label="Сфера: ${esc(sp.name)}. Змінити" style="--c:${esc(sp.color)}"></button>
         <button class="x" data-td="rm" aria-label="Прибрати з сьогодні" title="Прибрати з сьогодні (задача лишиться в канбані)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`; }).join('') || '<p class="hint">Перетягни сюди задачі з канбану будь-якої сфери — це твій список на сьогодні.</p>'}</div>
     ${doneN ? '<button class="ghost" data-td="clear" style="align-self:flex-start;font-size:13px">Прибрати виконані</button>' : ''}
     <form class="add tdadd" id="tdAdd"><input id="tdIn" placeholder="Нова задача на сьогодні…" aria-label="Нова задача на сьогодні" autocomplete="off"><button aria-label="Додати">+</button></form>`;
@@ -1899,12 +1901,15 @@ function sphMenu(btn, sp, t) {
   m.innerHTML = D.spheres.map((x) => `<button type="button" role="menuitem" data-mv="${x.id}" class="${x.id === sp.id ? 'on' : ''}"><i style="background:${esc(x.color)}"></i>${esc(x.name)}</button>`).join('') + '<hr><button type="button" role="menuitem" data-mv="__go">Відкрити сферу ↗</button>';
   document.body.appendChild(m); const r = btn.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1;
   m.style.left = (r.left / z) + 'px'; m.style.top = (r.bottom / z + 4) + 'px';
-  const mr = m.getBoundingClientRect(); if (mr.bottom > innerHeight) m.style.top = ((r.top - mr.height) / z - 4) + 'px';
+  const mr = m.getBoundingClientRect(); if (mr.bottom > innerHeight) m.style.top = ((r.top - mr.height) / z - 4) + 'px'; if (mr.right > innerWidth - 8) m.style.left = ((innerWidth - mr.width - 8) / z) + 'px';
   m.onclick = (e) => { const b = e.target.closest('[data-mv]'); if (!b) return; m.remove();
     if (b.dataset.mv === '__go') { D.current = sp.id; save(); renderSpheres(); renderMain(); return; }
     const to = D.spheres.find((x) => x.id === b.dataset.mv); if (to) { moveTask(t, sp, to); save(); renderSpheres(); renderMain(); } };
   m.querySelector('button').focus();
 }
+document.addEventListener('contextmenu', (e) => { const it = e.target.closest('#todayBox .titem'); if (!it) return; e.preventDefault();
+  const sp = D.spheres.find((x) => x.id === it.dataset.sid), t = sp && sp.tasks.find((x) => x.id === it.dataset.tid); if (!t) return;
+  const b = it.querySelector('.tsdot'); const ghost = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, bottom: e.clientY }) }; sphMenu(b && b.offsetParent ? b : ghost, sp, t); });
 document.addEventListener('mousedown', (e) => { if (!e.target.closest('.sphmenu, [data-td="sph"]')) document.querySelectorAll('.sphmenu').forEach((m) => m.remove()); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.sphmenu').forEach((m) => m.remove()); });
 document.addEventListener('click', (e) => {
