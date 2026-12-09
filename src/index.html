@@ -41,6 +41,8 @@ main{flex:999 1 440px;min-width:0;background:var(--card);border-radius:22px;padd
 .kdot{width:11px;height:11px;flex:none;margin-top:3px;border-radius:50%;border:0;padding:0;cursor:pointer}.kdot:hover{transform:scale(1.3)}
 .kh b[data-cedit]{outline:none;border-radius:4px;cursor:text;min-width:20px}.kh b[data-cedit]:focus{background:#fff;box-shadow:0 0 0 2px var(--blue)}
 .kh{position:relative}.kh b[data-cedit]{flex:1 1 auto;min-width:0;hyphens:auto;-webkit-hyphens:auto}.kh .kc{margin-left:0;flex:none}
+.kh{cursor:grab}.kh b[data-cedit]:focus{cursor:text}.kcol[data-col="done"] .kh{cursor:default}.kdragging,.kdragging *{cursor:grabbing!important;user-select:none}
+.kcol.kdrag{opacity:.45}.kcol.kins{box-shadow:-5px 0 0 -1px var(--blue)}.kcol.kinsr{box-shadow:5px 0 0 -1px var(--blue)}
 .kcact{position:absolute;right:0;top:-2px;display:flex;gap:1px;opacity:0;pointer-events:none;background:#EFEDE8;border-radius:8px;padding:1px;transition:opacity .15s}.kh:hover .kcact,.kh:focus-within .kcact{pointer-events:auto}.kh:hover .kcact,.kh:focus-within .kcact{opacity:1}.kcact .x{position:static;width:20px;height:20px;opacity:1}
 .kaddcol{border:2px dashed #D6D2C9;background:none;border-radius:12px;color:var(--mute);font-size:20px;font-weight:600;cursor:pointer;min-height:60px}.kaddcol:hover{border-color:var(--blue);color:var(--blue);background:#F3F6FD}
 .kc{margin-left:auto;font-size:12px;font-weight:700;background:#fff;border-radius:99px;padding:1px 8px;color:var(--mute)}
@@ -822,6 +824,29 @@ document.addEventListener('pointerdown', (e) => {
   if (e.target.closest('button:not(.sph), input, .stitle-in')) return;
   pd = { el, sx: e.clientX, sy: e.clientY, on: false, kind: el.classList.contains('sph') ? 'sph' : el.classList.contains('titem') ? 'today' : 'task', id: el.dataset.id || el.dataset.sph || el.dataset.tid };
 });
+// етапи канбану можна перетягувати за заголовок
+let kd = null;
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return; const kh = e.target.closest && e.target.closest('#main .kh'); if (!kh || e.target.closest('button')) return;
+  if (kh.dataset.cid === 'done') return;
+  kd = { kh, col: kh.closest('.kcol'), cid: kh.dataset.cid, sx: e.clientX, sy: e.clientY, on: false, at: null };
+});
+addEventListener('pointermove', (e) => {
+  if (!kd) return;
+  if (!kd.on) { if (Math.hypot(e.clientX - kd.sx, e.clientY - kd.sy) < 7) return; kd.on = true; const ae = document.activeElement; if (ae && ae.blur) ae.blur(); getSelection().removeAllRanges(); kd.col.classList.add('kdrag'); document.body.classList.add('kdragging'); }
+  e.preventDefault();
+  const all = [...document.querySelectorAll('#main .kcol')].filter((c) => c.dataset.col !== 'done');
+  let at = all.length; all.forEach((c, i) => { const r = c.getBoundingClientRect(); if (at === all.length && e.clientX < r.left + r.width / 2) at = i; });
+  kd.at = at; document.querySelectorAll('.kins,.kinsr').forEach((x) => x.classList.remove('kins', 'kinsr'));
+  if (all[at]) all[at].classList.add('kins'); else if (all.length) all[all.length - 1].classList.add('kinsr');
+});
+addEventListener('pointerup', () => {
+  if (!kd) return; const k = kd; kd = null; if (!k.on) return;
+  document.body.classList.remove('kdragging'); k.col.classList.remove('kdrag'); document.querySelectorAll('.kins,.kinsr').forEach((x) => x.classList.remove('kins', 'kinsr'));
+  const s = cur(); if (!s || k.at == null) return; const C = cols(s), from = C.findIndex((c) => c.id === k.cid); if (from < 0) return;
+  let to = k.at; if (to > from) to--; to = Math.min(to, C.length - 2); if (to === from) return;
+  const [c] = C.splice(from, 1); C.splice(to, 0, c); save(); renderMain();
+});
 function pdTarget(x, y) {
   pd.ghost.style.display = 'none'; const under = document.elementFromPoint(x, y); pd.ghost.style.display = '';
   if (!under) return null;
@@ -952,7 +977,7 @@ function renderMain() {
       <section class="box mkan" style="grid-column:1/-1"><div class="th"><h3>Зробити</h3><div class="seg" role="group" aria-label="Вигляд задач"><button type="button" data-tview="kan" class="${tv === 'kan' ? 'on' : ''}">Канбан</button><button type="button" data-tview="list" class="${tv === 'list' ? 'on' : ''}">Список</button></div></div>
         ${tv === 'list' ? taskList(s) : `<div class="kan" style="grid-template-columns:repeat(${cols(s).length},minmax(112px,1fr)) 34px">${cols(s).map(({ id: st, name: title, color: col }, ci, CL) => { const list = s.tasks.filter((t) => stOf(s, t) === st); return `
           <div class="kcol" data-col="${st}">
-            <div class="kh" data-cid="${st}"><button type="button" class="kdot" data-cact="color" title="Змінити колір" aria-label="Змінити колір етапу" style="background:${col}"></button><b contenteditable="plaintext-only" data-cedit title="Натисни, щоб перейменувати">${esc(title)}</b><span class="kc">${list.length}</span>${st !== 'done' ? `<span class="kcact">${ci > 0 ? '<button type="button" class="x" data-cact="left" title="Посунути ліворуч" aria-label="Посунути етап ліворуч"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' : ''}${ci < CL.length - 2 ? '<button type="button" class="x" data-cact="right" title="Посунути праворуч" aria-label="Посунути етап праворуч"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : ''}${CL.length > 2 ? '<button type="button" class="x" data-cact="del" title="Видалити етап" aria-label="Видалити етап"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}</span>` : ''}</div>
+            <div class="kh" data-cid="${st}"><button type="button" class="kdot" data-cact="color" title="Змінити колір" aria-label="Змінити колір етапу" style="background:${col}"></button><b contenteditable="plaintext-only" data-cedit title="Натисни, щоб перейменувати">${esc(title)}</b><span class="kc">${list.length}</span><span class="kcact"><button type="button" class="x" data-cact="canvas" title="Додати етап на полотно (живий список)" aria-label="Додати етап на полотно"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M17 3v6M14 6h6"/></svg></button>${st !== 'done' ? `${ci > 0 ? '<button type="button" class="x" data-cact="left" title="Посунути ліворуч" aria-label="Посунути етап ліворуч"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' : ''}${ci < CL.length - 2 ? '<button type="button" class="x" data-cact="right" title="Посунути праворуч" aria-label="Посунути етап праворуч"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : ''}${CL.length > 2 ? '<button type="button" class="x" data-cact="del" title="Видалити етап" aria-label="Видалити етап"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}` : ''}</span></div>
             ${list.map((t) => `<div class="kcard ${st === 'done' ? 'done' : ''} ${t.fire ? 'fire' : ''}" data-id="${t.id}" style="box-shadow:inset 3px 0 0 ${col}">
               <span class="tx" contenteditable="plaintext-only" data-edit="task">${esc(t.text)}</span>
               <div class="kact">
@@ -1680,6 +1705,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   const cid = b.closest('[data-cid]').dataset.cid, i = C.findIndex((c) => c.id === cid), c = C[i]; if (!c) return;
+  if (ca === 'canvas') { HubCanvas.openSphere(s); HubCanvas.addHub({ type: 'hcol', sid: s.id, cid }); return; }
   if (ca === 'color') { c.color = KPAL[(KPAL.indexOf(c.color) + 1) % KPAL.length]; }
   if (ca === 'left' && i > 0) { C.splice(i, 1); C.splice(i - 1, 0, c); }
   if (ca === 'right' && i < C.length - 2) { C.splice(i, 1); C.splice(i + 1, 0, c); }
@@ -1752,7 +1778,7 @@ function lineToggle(tx, cls, r) {
   const rr = document.createRange(); rr.selectNodeContents(lines[lines.length - 1]); rr.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(rr);
   saveStk(tx);
 }
-const SFMT = [['ck', '☑  Чекліст (пункт з галочкою)'], ['bl', '•  Список з крапками'], ['clear', '✕  Прибрати форматування'], null, ['float', '📌  Відкріпити поверх усіх вікон'], ['title', '✎  Змінити назву'], ['top', '⬆  На передній план'], null, ['del', '🗑  Зняти стікер']];
+const SFMT = [['ck', '☑  Чекліст (пункт з галочкою)'], ['bl', '•  Список з крапками'], ['clear', '✕  Прибрати форматування'], null, ['canvas', '🧩  Додати на полотно'], ['float', '📌  Відкріпити поверх усіх вікон'], ['title', '✎  Змінити назву'], ['top', '⬆  На передній план'], null, ['del', '🗑  Зняти стікер']];
 document.addEventListener('contextmenu', (e) => {
   const tx = e.target.closest && e.target.closest('.stk .tx'); if (!tx) return; e.preventDefault();
   const sel = getSelection(); let r = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
@@ -1769,6 +1795,7 @@ document.addEventListener('contextmenu', (e) => {
     if (k === 'ck' || k === 'bl') { lineToggle(tx, k, r); return; }
     const card = tx.closest('[data-id]'), btn = (act) => { const x = card && card.querySelector(`[data-act="${act}"]`); if (x) x.click(); };
     if (k === 'float') { floatStk(D.stickers.find((x) => x.id === card.dataset.id)); return; }
+    if (k === 'canvas') { if ($('#stackDlg').open) $('#stackDlg').close(); HubCanvas.addHub({ type: 'hstk', ref: card.dataset.id }, 'root'); return; }
     if (k === 'title') return btn('stkTitle'); if (k === 'top') return btn('zUp'); if (k === 'del') return btn('delStk');
     if (k === 'clear') { if (r && !r.collapsed) fmt('clear'); else { const l = (r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)).closest('.stk .tx > div'); if (l) { l.classList.remove('ck', 'bl', 'on'); saveStk(tx); } } return; }
     if (['bold', 'italic', 'underline'].includes(k)) { document.execCommand('styleWithCSS', false, false); document.execCommand(k); saveStk(tx); return; }
@@ -2092,8 +2119,32 @@ HubCanvas.init({
   },
   readImage: (path) => inv('read_image', { path }),
   onOpen: () => { document.body.style.zoom = ''; },
-  onClose: () => { fit(); renderSpheres(); renderMain(); },
-  changed: () => {}
+  onClose: () => { fit(); renderSpheres(); renderMain(); renderStickers(); },
+  changed: () => {},
+  // живі картки хаба на полотні
+  hub: {
+    stk: (id) => D.stickers.find((k) => k.id === id) || null,
+    stkColor: (k) => STK[((+k.c % STK.length) + STK.length) % STK.length || 0],
+    stkHtml: (k) => stkHtml(k),
+    setStk: (id, html) => { const k = D.stickers.find((x) => x.id === id); if (!k) return; const h = cleanHtml(html); if (h === (k.html != null ? cleanHtml(k.html) : esc(k.text || ''))) return; const tmp = document.createElement('div'); tmp.innerHTML = h.replace(/<br>|<\/div>/g, '\n'); k.html = h; k.text = tmp.textContent.trim(); save(); },
+    stickers: () => D.stickers.map((k) => { const t = k.title || plain(k); return { id: k.id, label: (t.length > 34 ? t.slice(0, 34) + '…' : t) || 'Порожній стікер', color: STK[((+k.c % STK.length) + STK.length) % STK.length || 0] }; }),
+    sphere: (sid) => D.spheres.find((x) => x.id === sid) || null,
+    cols: (sp) => cols(sp),
+    tasksIn: (sp, cid) => sp.tasks.filter((t) => stOf(sp, t) === cid),
+    addTask: (sp, cid, text) => { sp.tasks.push({ id: uid(), text, status: cid, done: cid === 'done' }); save(); },
+    toggleDone: (sp, t) => { setStatus(t, stOf(sp, t) === 'done' ? firstCol(sp) : 'done'); save(); },
+    changed: () => save(),
+    openSphere: (sid) => { D.current = sid; save(); renderSpheres(); renderMain(); },
+    wxHtml: () => { if (!WX) return null; const { name, f } = WX, cu = f.current, h = f.hourly, i0 = nowIdx(h); const hours = [...Array(5)].map((_, k) => i0 + 1 + k * 2).filter((i) => i < h.time.length);
+      return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div style="font-size:12.5px;opacity:.9">${esc(name)} · зараз</div><div style="font-size:38px;font-weight:700;line-height:1.1">${deg(cu.temperature_2m)}</div><div style="font-size:13.5px">${WMO(cu.weather_code)} · відчувається ${deg(cu.apparent_temperature)}</div></div><div>${wIcon(cu.weather_code, cu.is_day, 46)}</div></div>
+        <div style="font-size:12.5px;opacity:.9;margin:8px 0 6px">${esc(precipSummary(h, i0))}</div>
+        <div style="display:flex;justify-content:space-between;text-align:center;font-size:12px">${hours.map((i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="opacity:.8">${h.time[i].slice(11, 13)}</span>${wIcon(h.weather_code[i], h.is_day[i], 20)}<b>${deg(h.temperature_2m[i])}</b></div>`).join('')}</div>`; },
+    events: () => { const d = new Date(); d.setHours(0, 0, 0, 0); const title = `${d.getDate()} ${MON[d.getMonth()]}`;
+      const cal = (D.settings.cal || '').trim(); if (!cal && !gOn) return { title, msg: 'Календар не підключено. Це робиться в Налаштуваннях хаба.' };
+      if (!icsEvents) return { title, msg: icsErr ? 'Не вдалося завантажити календар.' : 'Завантажую календар…' };
+      const ev = eventsOn(d); return { title, msg: ev.length ? '' : 'Нічого не заплановано.', items: ev.map((e) => ({ time: e.all ? 'день' : hm(e.st), end: e.en ? hm(e.en) : '', title: e.title, bg: calC(e)[0], bar: calC(e)[1] })) }; },
+    openCal: () => openCal(new Date(), 'day')
+  }
 });
 $('#openCanvas').onclick = () => HubCanvas.open('root');
 $('#sphDlg').addEventListener('close', () => {

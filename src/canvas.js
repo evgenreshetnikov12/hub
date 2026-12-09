@@ -115,6 +115,27 @@ const CSS = `
 #cv .cv-menu{position:absolute;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;z-index:60;min-width:220px;display:flex;flex-direction:column}
 #cv .cv-menu button{display:flex;align-items:center;gap:8px;text-align:left;border:0;background:none;padding:7px 10px;border-radius:7px;font-size:13px}
 #cv .cv-menu button:hover{background:#f3f1ec}
+#cv .cv-hubmenu{max-height:72vh;overflow-y:auto;min-width:240px}#cv .cv-hubmenu i{width:10px;height:10px;border-radius:50%;flex:none}
+#cv .cv-hubmenu .mh,#cv .cv-menu .mh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#8d929b;padding:8px 10px 3px}
+#cv .card.hlive{border-top:3px solid rgba(0,0,0,.12)}
+#cv .hhd{display:flex;align-items:baseline;gap:8px;padding:9px 12px 4px;min-width:0}
+#cv .hhd b{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cv .hk{font-size:10.5px;font-weight:700;color:rgba(0,0,0,.45);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+#cv .htx{padding:4px 14px 14px;font-size:14px;line-height:1.45;min-height:50px}
+#cv .htx .ck{position:relative;padding-left:22px}#cv .htx .ck::before{content:"";position:absolute;left:0;top:.2em;width:13px;height:13px;border:2px solid rgba(0,0,0,.45);border-radius:4px;background:#fff;cursor:pointer}
+#cv .htx .ck.on{text-decoration:line-through;color:rgba(0,0,0,.45)}#cv .htx .ck.on::before{background:#0E9F6E;border-color:#0E9F6E}
+#cv .htx .bl{position:relative;padding-left:16px}#cv .htx .bl::before{content:'•';position:absolute;left:3px;font-weight:800}
+#cv .htx mark{background:#FFE14D}#cv .htx .slink{color:#2F5BD3;background:rgba(255,255,255,.55);border-radius:5px;padding:0 4px;text-decoration:none}
+#cv .hgone{padding:16px;font-size:13px;color:#7b808a}
+#cv .hcolhd{align-items:center;padding-bottom:6px;border-bottom:1px solid #eeece7}#cv .hdot{width:12px;height:12px;border-radius:50%;flex:none}
+#cv .hct{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}#cv .hsd{width:7px;height:7px;border-radius:50%}
+#cv .hcnt{font-size:12px;font-weight:700;color:#7b808a;background:#f1efea;border-radius:99px;padding:1px 8px}
+#cv .t-hcol .todos{padding-top:6px}#cv .trow.done .tt{text-decoration:line-through;color:#9a9ea6}#cv .trow.hfire .tt::after{content:' 🔥'}
+#cv .hempty{font-size:12.5px;color:#9a9ea6;padding:6px 4px}
+#cv .hfoot{display:flex;gap:6px;align-items:center;padding:4px 10px 10px}#cv .hadd{flex:1;min-width:0;height:30px;border:1px solid #e2dfd8;border-radius:8px;padding:0 9px;font-size:13px;background:#faf9f6}
+#cv .hwxc{background:linear-gradient(160deg,#3d6be0,#2F5BD3);color:#fff;border-top:0}#cv .hwx{padding:14px 16px}
+#cv .hevs{padding:6px 10px;display:flex;flex-direction:column;gap:6px}#cv .hev{display:flex;gap:8px}#cv .hevt{width:40px;flex:none;font-size:12px;font-weight:600;color:#7b808a;padding-top:6px}
+#cv .hevb{flex:1;display:flex;flex-direction:column;padding:6px 10px;border-radius:8px;font-size:13px}#cv .hevb small{font-size:11.5px;color:#4a4741}
 #cv .cv-menu button.on{font-weight:700}
 #cv .cv-menu i{width:10px;height:10px;border-radius:3px;display:block;flex:none}
 #cv .cv-menu .mh{font-size:11px;color:var(--cvMute);text-transform:uppercase;letter-spacing:.6px;padding:4px 10px}
@@ -145,6 +166,8 @@ const HTML = `
   <div class="cv-tsep"></div>
   <div class="cv-tool" data-t="column"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="3" width="14" height="18" rx="2"/><rect x="7.5" y="7" width="9" height="4" rx="1"/><rect x="7.5" y="13" width="9" height="4" rx="1"/></svg>Колонка</div>
   <div class="cv-tool" data-t="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Дошка</div>
+  <div class="cv-tsep"></div>
+  <div class="cv-tool cv-hubtool" title="Додати стікер, етап канбану, погоду чи календар з хаба"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg>З хаба</div>
 </div>
 <div class="cv-ghost"></div>
 <div class="cv-vp">
@@ -355,6 +378,57 @@ function renderItem(it) {
       if (!kids.length) body.append(h('div', 'empty', 'Перетягни картки сюди'));
       el.append(body); break;
     }
+    case 'hstk': {
+      const k = H.hub.stk(it.ref);
+      if (!k) { el.append(h('div', 'hgone', 'Цього стікера вже немає в хабі')); break; }
+      el.style.setProperty('--cc', H.hub.stkColor(k)); el.classList.add('hlive');
+      const hd = h('div', 'hhd'); hd.append(h('span', 'hk', 'Стікер з хаба'), h('b', '', k.title || '')); el.append(hd);
+      const tx = h('div', 'htx'); tx.contentEditable = 'true'; tx.spellcheck = false; tx.innerHTML = H.hub.stkHtml(k);
+      let tm = null; const push = () => { clearTimeout(tm); H.hub.setStk(k.id, tx.innerHTML); };
+      tx.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(push, 250); drawWires(); });
+      tx.addEventListener('blur', push);
+      tx.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { tx.blur(); ev.stopPropagation(); } });
+      tx.addEventListener('pointerdown', (ev) => { const c = ev.target.closest('.ck'); if (!c) return; if ((ev.clientX - c.getBoundingClientRect().left) / V().z > 20) return; ev.preventDefault(); ev.stopPropagation(); c.classList.toggle('on'); push(); });
+      el.append(tx); break;
+    }
+    case 'hcol': {
+      const sp = H.hub.sphere(it.sid), c = sp && H.hub.cols(sp).find((x) => x.id === it.cid);
+      if (!c) { el.append(h('div', 'hgone', 'Цього етапу вже немає в хабі')); break; }
+      el.classList.add('hlive');
+      const tasks = H.hub.tasksIn(sp, c.id);
+      const hd = h('div', 'hhd hcolhd'); const dot = h('i', 'hdot'); dot.style.background = c.color;
+      const nm = h('b', '', c.name); const sn = h('span', 'hk'); const sd = h('i', 'hsd'); sd.style.background = sp.color; sn.append(sd, document.createTextNode(sp.name));
+      const ttl = h('div', 'hct'); ttl.append(sn, nm);
+      hd.append(dot, ttl, h('span', 'hcnt', String(tasks.length))); el.append(hd);
+      const list = h('div', 'todos');
+      tasks.forEach((t) => {
+        const row = h('div', 'trow' + (c.id === 'done' ? ' done' : ''));
+        const bx = h('span', 'box' + (c.id === 'done' ? ' on' : '')); bx.title = c.id === 'done' ? 'Повернути в роботу' : 'Виконано';
+        bx.onclick = () => { H.hub.toggleDone(sp, t); render(); };
+        const tt = ed('tt', t, 'text', 'Задача', false); tt.addEventListener('blur', () => H.hub.changed());
+        if (t.fire) row.classList.add('hfire');
+        row.append(bx, tt); list.append(row);
+      });
+      if (!tasks.length) list.append(h('div', 'hempty', 'Тут поки порожньо'));
+      el.append(list);
+      const f = h('div', 'tfoot hfoot'), inp = h('input', 'hadd'); inp.placeholder = '+ задача';
+      inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter' && inp.value.trim()) { H.hub.addTask(sp, c.id, inp.value.trim()); render(); const n = cardEl(it.id); const i2 = n && n.querySelector('.hadd'); if (i2) i2.focus(); } if (ev.key === 'Escape') inp.blur(); });
+      const go = h('button', 'addrow', 'Відкрити в хабі ↗'); go.onclick = () => { close(); H.hub.openSphere(sp.id); };
+      f.append(inp, go); el.append(f); break;
+    }
+    case 'hwx': {
+      el.classList.add('hlive', 'hwxc'); const box = h('div', 'hwx'); box.innerHTML = H.hub.wxHtml() || '<div class="hgone" style="color:#fff">Погода ще не завантажилась. Перевір місто в налаштуваннях хаба.</div>';
+      el.append(box); break;
+    }
+    case 'hcal': {
+      el.classList.add('hlive'); const cal = H.hub.events();
+      const hd = h('div', 'hhd'); hd.append(h('span', 'hk', 'Календар'), h('b', '', cal.title)); el.append(hd);
+      const list = h('div', 'hevs');
+      if (cal.msg) list.append(h('div', 'hempty', cal.msg));
+      (cal.items || []).forEach((e) => { const r = h('div', 'hev'); r.append(h('span', 'hevt', e.time)); const b = h('div', 'hevb'); b.style.background = e.bg; b.style.boxShadow = 'inset 3px 0 0 ' + e.bar; b.append(h('b', '', e.title)); if (e.end) b.append(h('small', '', 'до ' + e.end)); r.append(b); list.append(r); });
+      el.append(list);
+      const f = h('div', 'tfoot hfoot'), go = h('button', 'addrow', 'Відкрити календар ↗'); go.onclick = () => H.hub.openCal(); f.append(go); el.append(f); break;
+    }
     case 'board': {
       const b = C().boards[it.board] || { name: '?', items: [] };
       const ic = h('div', 'bicon'); ic.style.setProperty('--bc', it.color || '#5b7cfa'); for (let i = 0; i < 4; i++) ic.append(h('i'));
@@ -441,6 +515,27 @@ function sphereMenu(btn, bid) {
   const r = btn.getBoundingClientRect(), rr = root.getBoundingClientRect();
   m.style.left = (r.left - rr.left) + 'px'; m.style.top = (r.bottom - rr.top + 6) + 'px';
   root.append(m);
+}
+const HUBW = { hstk: 230, hcol: 270, hwx: 300, hcal: 280 };
+function addHub(spec, boardId, pos) {
+  if (!isOpen) open(boardId || 'root'); else if (boardId && boardId !== curId && C().boards[boardId]) openBoard(boardId);
+  const p = pos || centerWorld(); snap();
+  if (!pos) { const w = HUBW[spec.type] || 260, hit = () => B().items.some((o) => { if (o.col) return false; const el = cardEl(o.id), ow = o.w || (el ? el.offsetWidth : 200), oh = el ? el.offsetHeight : 160; return p.x < o.x + ow + 20 && p.x + w + 20 > o.x && p.y < o.y + oh + 20 && p.y + 180 > o.y; });
+    for (let n = 0; n < 30 && hit(); n++) p.x += 60; }
+  const it = Object.assign(makeItem(spec.type, p.x, p.y), spec, { w: HUBW[spec.type] || 260 }); B().items.push(it);
+  sel = new Set([it.id]); selLink = null; render(); save();
+  toast('Це живе посилання: що змінюєш тут, змінюється і в хабі');
+  return it;
+}
+function hubMenu(btn) {
+  closeMenu();
+  const m = h('div', 'cv-menu cv-hubmenu'), add = (lbl, spec, dot) => { const b = h('button'); if (dot) { const i = h('i'); i.style.background = dot; b.append(i); } b.append(document.createTextNode(lbl)); b.onclick = () => { closeMenu(); addHub(spec); }; m.append(b); };
+  add('☀  Погода', { type: 'hwx' }); add('📅  Календар на сьогодні', { type: 'hcal' });
+  const st = H.hub.stickers(); if (st.length) { m.append(h('div', 'mh', 'Стікери')); st.forEach((k) => add(k.label, { type: 'hstk', ref: k.id }, k.color)); }
+  spheres().forEach((sp) => { m.append(h('div', 'mh', 'Етапи · ' + sp.name)); H.hub.cols(sp).forEach((c) => add(c.name, { type: 'hcol', sid: sp.id, cid: c.id }, c.color)); });
+  const r = btn.getBoundingClientRect(), rr = root.getBoundingClientRect();
+  m.style.left = (r.right - rr.left + 6) + 'px'; root.append(m);
+  m.style.top = Math.max(60, Math.min(r.top - rr.top - 40, rr.height - m.offsetHeight - 12)) + 'px';
 }
 function linkSphere(s, bid) {
   snap();
@@ -791,7 +886,7 @@ function build() {
     const a = e.target.closest('[data-a]'); if (!a) return;
     ({ close, zin: () => zoomCenter(1.2), zout: () => zoomCenter(1 / 1.2), fit, help: () => { const x = q('.cv-help'); x.style.display = x.style.display === 'block' ? 'none' : 'block'; } })[a.dataset.a]();
   });
-  root.querySelectorAll('.cv-tool').forEach((tl) => tl.addEventListener('pointerdown', (e) => {
+  root.querySelectorAll('.cv-tool[data-t]').forEach((tl) => tl.addEventListener('pointerdown', (e) => {
     e.preventDefault(); const type = tl.dataset.t, g = q('.cv-ghost'); let moved = false;
     const mv = (ev) => {
       if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 5) { moved = true; g.textContent = tl.textContent.trim(); }
@@ -807,6 +902,7 @@ function build() {
     };
     addEventListener('pointermove', mv); addEventListener('pointerup', up);
   }));
+  q('.cv-hubtool').addEventListener('click', (e) => hubMenu(e.currentTarget));
   q('.cv-imgin').onchange = (e) => { const p = pendingImgPos || centerWorld(); addImages(e.target.files, p.x, p.y, p.drop); e.target.value = ''; pendingImgPos = null; };
   vp.addEventListener('dragover', (e) => e.preventDefault());
   vp.addEventListener('drop', (e) => {
@@ -872,5 +968,5 @@ function close() {
   const ae = document.activeElement; if (ae && root.contains(ae)) ae.blur();
   isOpen = false; root.hidden = true; closeMenu(); save(); H.onClose && H.onClose();
 }
-window.HubCanvas = { init: (hooks) => { H = hooks; }, open, openSphere, close, isOpen: () => isOpen, dropPaths, sphereOf: (s) => s && s.board && H.getD().canvas && H.getD().canvas.boards[s.board] };
+window.HubCanvas = { init: (hooks) => { H = hooks; }, open, addHub, refresh: () => isOpen && render(), openSphere, close, isOpen: () => isOpen, dropPaths, sphereOf: (s) => s && s.board && H.getD().canvas && H.getD().canvas.boards[s.board] };
 })();
