@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Стікер</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",Inter,system-ui,sans-serif;font-size:15px;color:#1E1E1C;background:var(--bg,#FFE58A);display:flex;flex-direction:column;user-select:none}
+.hd{display:flex;align-items:center;gap:4px;padding:6px 6px 4px 10px;cursor:grab;min-height:34px}
+.hd .t{flex:1;min-width:0;font-size:12.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:#3D3A35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .t.empty{opacity:.35;font-weight:600}
+.hd input{flex:1;min-width:0;height:24px;border:0;border-radius:6px;padding:0 6px;font-weight:700;font-size:13px;font-family:inherit;background:rgba(255,255,255,.8);outline:2px solid rgba(0,0,0,.15)}
+.lb{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:#3D3A35;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.lb:hover{background:rgba(0,0,0,.08)}
+.dock{width:auto;padding:0 8px;gap:5px;display:flex;align-items:center;font-weight:700;font-size:12px;font-family:inherit;background:rgba(255,255,255,.55)}
+.dock:hover{background:rgba(255,255,255,.9)}
+.sw{display:flex;gap:3px;align-items:center}
+.sw button{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(0,0,0,.25);padding:0;cursor:pointer;display:none}
+.sw button.cur,.sw:hover button{display:block}
+.tx{flex:1;overflow-y:auto;padding:4px 14px 14px;white-space:pre-wrap;line-height:1.4;outline:none;overflow-wrap:anywhere;user-select:text;cursor:text}
+.tx mark{background:#FFE14D;color:inherit;border-radius:2px;padding:0 1px}
+.tx .bl{position:relative;padding-left:16px}.tx .bl::before{content:'•';position:absolute;left:3px;top:0;font-weight:800}
+.tx .ck{position:relative;padding-left:22px}.tx .ck::before{content:"";position:absolute;left:0;top:.2em;width:13px;height:13px;border:2px solid rgba(0,0,0,.45);border-radius:4px;background:#fff;cursor:pointer}
+.tx .ck.on{text-decoration:line-through;color:rgba(0,0,0,.45)}.tx .ck.on::before{background:#0E9F6E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat;border-color:#0E9F6E}
+.slink{color:#2F5BD3;background:rgba(255,255,255,.55);border-radius:5px;padding:0 4px;text-decoration:none;word-break:break-all}
+.menu{position:fixed;z-index:9;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;display:flex;flex-direction:column;min-width:180px}
+.menu button{border:0;background:none;text-align:left;padding:7px 10px;border-radius:8px;font-size:14px;font-family:inherit;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+.menu button:hover{background:#F1EFEA}.menu small{color:#8A867E}.menu hr{border:0;border-top:1px solid #EEE;margin:4px 0}
+.fbar{position:fixed;z-index:8;display:flex;gap:1px;background:#1E1E1C;border-radius:9px;padding:3px;box-shadow:0 6px 18px rgba(0,0,0,.25)}.fbar[hidden]{display:none}.fbar button{min-width:32px;height:28px;border:0;border-radius:6px;background:none;color:#fff;font-size:13px;cursor:pointer;padding:0 6px}.fbar button:hover{background:rgba(255,255,255,.15)}
+.gone{margin:auto;padding:20px;text-align:center;font-size:13px;color:#5E5B55}
+</style>
+</head>
+<body>
+<div class="hd" data-tauri-drag-region>
+  <span class="t empty" id="t" data-tauri-drag-region title="Двічі клацни, щоб змінити назву">Без назви</span>
+  <span class="sw" id="sw"></span>
+  <button class="lb dock" id="dock" title="Повернути стікер у хаб"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>У хаб</button>
+</div>
+<div class="tx" id="tx" contenteditable="true" spellcheck="true"></div>
+<script>
+(() => {
+const T = window.__TAURI__, EV = T && T.event, W = T && T.webviewWindow.getCurrentWebviewWindow();
+const id = W ? W.label.replace(/^stk-/, '') : new URLSearchParams(location.search).get('id');
+const $ = (s) => document.querySelector(s), tx = $('#tx'), tEl = $('#t');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let st = { title: '', c: 0, pal: ['#FFE58A'] }, got = false, tm = null;
+const send = (p) => EV && EV.emit('stk-edit', Object.assign({ id }, p));
+function paint() {
+  document.body.style.setProperty('--bg', st.pal[st.c] || st.pal[0]);
+  tEl.textContent = st.title || 'Без назви'; tEl.classList.toggle('empty', !st.title);
+  $('#sw').innerHTML = st.pal.map((c, i) => `<button data-c="${i}" class="${i === st.c ? 'cur' : ''}" style="background:${c}" title="Колір стікера" aria-label="Колір ${i + 1}"></button>`).join('');
+}
+if (EV) {
+  EV.listen('stk-data', (e) => { const p = e.payload || {}; if (p.id !== id || got) return; got = true;
+    if (p.gone) { document.body.innerHTML = '<div class="gone">Цього стікера вже немає в хабі.</div>'; return; }
+    st = { title: p.title || '', c: p.c || 0, pal: p.pal || st.pal }; tx.innerHTML = p.html || ''; paint(); });
+  const hello = () => { if (!got) { EV.emit('stk-hello', { id }); setTimeout(hello, 1500); } };
+  hello();
+  // запамʼятати місце і розмір вікна
+  let gt = null; const geo = () => { clearTimeout(gt); gt = setTimeout(async () => {
+    const f = await W.scaleFactor(), p = await W.outerPosition(), s = await W.innerSize();
+    EV.emit('stk-geo', { id, x: Math.round(p.x / f), y: Math.round(p.y / f), w: Math.round(s.width / f), h: Math.round(s.height / f) }); }, 500); };
+  W.onMoved(geo); W.onResized(geo);
+}
+const push = () => { clearTimeout(tm); tm = setTimeout(() => send({ html: tx.innerHTML }), 300); };
+tx.addEventListener('input', push);
+tx.addEventListener('blur', () => { clearTimeout(tm); send({ html: tx.innerHTML }); });
+$('#dock').onclick = () => { clearTimeout(tm); send({ html: tx.innerHTML }); setTimeout(() => EV && EV.emit('stk-dock', { id }), 80); };
+$('#sw').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; st.c = +b.dataset.c; paint(); send({ c: st.c }); };
+// назва: подвійний клік
+tEl.addEventListener('dblclick', () => {
+  const i = document.createElement('input'); i.value = st.title; i.placeholder = 'Назва / тема'; tEl.replaceWith(i); i.focus(); i.select();
+  const done = (keep) => { if (!i.isConnected) return; if (keep) { st.title = i.value.trim(); send({ title: st.title }); } i.replaceWith(tEl); paint(); };
+  i.onkeydown = (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); }; i.onblur = () => done(true);
+});
+// галочки
+tx.addEventListener('mousedown', (e) => { const ck = e.target.closest('.ck'); if (!ck) return; if (e.clientX - ck.getBoundingClientRect().left > 20) return; e.preventDefault(); ck.classList.toggle('on'); push(); });
+// Enter продовжує список, Enter у порожньому пункті — вихід
+tx.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey) return; const s = getSelection(); if (!s.rangeCount) return;
+  const n = s.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement), li = el && el.closest('.ck, .bl'); if (!li) return;
+  const cls = li.classList.contains('bl') ? 'bl' : 'ck';
+  if (!li.textContent.trim()) { e.preventDefault(); li.classList.remove('ck', 'bl', 'on'); push(); return; }
+  setTimeout(() => { const s2 = getSelection(), a = s2.anchorNode, l = a && (a.nodeType === 1 ? a : a.parentElement).closest('#tx > div'); if (l && l !== li) { l.classList.add(cls); l.classList.remove('on'); } }, 0);
+});
+// рядки: розкласти вміст на div і перемкнути чекліст / крапки
+function lines() {
+  const out = []; let cur = null;
+  [...tx.childNodes].forEach((n) => {
+    if (n.nodeType === 1 && (n.tagName === 'DIV' || n.tagName === 'P')) { cur = null; out.push(n); return; }
+    if (n.nodeType === 1 && n.tagName === 'BR') { if (!cur) { cur = document.createElement('div'); tx.insertBefore(cur, n); out.push(cur); } cur.appendChild(n.cloneNode()); n.remove(); cur = null; return; }
+    if (!cur) { cur = document.createElement('div'); tx.insertBefore(cur, n); out.push(cur); } cur.appendChild(n);
+  });
+  return out;
+}
+function toggleLines(cls, r) {
+  const L = lines(); if (!L.length) { const d = document.createElement('div'); d.innerHTML = '<br>'; tx.appendChild(d); L.push(d); }
+  let sel = r ? L.filter((l) => r.intersectsNode(l)) : []; if (!sel.length) sel = [L[L.length - 1]];
+  const all = sel.every((l) => l.classList.contains(cls));
+  sel.forEach((l) => { l.classList.remove('ck', 'bl', 'on'); if (!all) l.classList.add(cls); }); push();
+}
+const MENU = [['ck', '☑  Чекліст (пункт з галочкою)'], ['bl', '•  Список з крапками'], ['clear', '✕  Прибрати форматування'], null, ['title', '✎  Змінити назву'], ['dock', '📌  Повернути в хаб']];
+const closeMenu = () => document.querySelectorAll('.menu').forEach((m) => m.remove());
+tx.addEventListener('contextmenu', (e) => {
+  e.preventDefault(); closeMenu(); const s = getSelection(); let r = s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
+  if (!r || !tx.contains(r.startContainer)) { const p = document.caretRangeFromPoint(e.clientX, e.clientY); if (p) { r = p; s.removeAllRanges(); s.addRange(p); } }
+  const m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = MENU.map((x) => x ? `<button type="button" data-f="${x[0]}"><span>${x[1]}</span>${x[2] ? `<small>${x[2]}</small>` : ''}</button>` : '<hr>').join('');
+  document.body.appendChild(m);
+  const mr = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(e.clientX + 2, innerWidth - mr.width - 4)) + 'px'; m.style.top = Math.max(4, Math.min(e.clientY + 2, innerHeight - mr.height - 4)) + 'px';
+  m.addEventListener('mousedown', (ev) => ev.preventDefault());
+  m.onclick = (ev) => { const b = ev.target.closest('[data-f]'); if (!b) return; closeMenu(); const f = b.dataset.f; tx.focus();
+    const s2 = getSelection(); if (r) { s2.removeAllRanges(); s2.addRange(r); }
+    if (f === 'ck' || f === 'bl') return toggleLines(f, r);
+    if (f === 'title') return tEl.dispatchEvent(new MouseEvent('dblclick'));
+    if (f === 'dock') return $('#dock').click();
+    if (f === 'clear' && (!r || r.collapsed)) { const l = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('#tx > div'); if (l) { l.classList.remove('ck', 'bl', 'on'); push(); } return; }
+    if (f === 'mark') { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#FFE14D'); document.execCommand('styleWithCSS', false, false); }
+    else if (f === 'clear') document.execCommand('removeFormat');
+    else { document.execCommand('styleWithCSS', false, false); document.execCommand(f); }
+    push(); };
+});
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.menu')) closeMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+// посилання відкриваються в браузері
+tx.addEventListener('click', (e) => { const a = e.target.closest('a.slink'); if (!a) return; e.preventDefault(); const u = a.dataset.u || a.href; const href = /^www\./i.test(u) ? 'https://' + u : u; if (T) T.core.invoke('plugin:opener|open_url', { url: href }).catch(() => window.open(href, '_blank')); else window.open(href, '_blank'); });
+// панелька форматування при виділенні тексту (як у хабі)
+const bar = document.createElement('div'); bar.className = 'fbar'; bar.hidden = true;
+bar.innerHTML = '<button data-f="bold" title="Жирний (Ctrl+B)"><b>Ж</b></button><button data-f="italic" title="Курсив (Ctrl+I)"><i>К</i></button><button data-f="underline" title="Підкреслити (Ctrl+U)"><u>П</u></button><button data-f="strikeThrough" title="Закреслити"><s>abc</s></button><button data-f="mark" title="Маркер"><span style="background:#FFE14D;padding:0 3px">abc</span></button><button data-f="clear" title="Прибрати форматування">✕</button>';
+document.body.appendChild(bar);
+document.addEventListener('selectionchange', () => { const s = getSelection(); if (!s.rangeCount || s.isCollapsed || !tx.contains(s.anchorNode)) { bar.hidden = true; return; }
+  const r = s.getRangeAt(0).getBoundingClientRect(); bar.hidden = false;
+  bar.style.left = Math.max(4, Math.min(innerWidth - bar.offsetWidth - 4, r.left + r.width / 2 - bar.offsetWidth / 2)) + 'px';
+  bar.style.top = (r.top - bar.offsetHeight - 6 < 2 ? r.bottom + 6 : r.top - bar.offsetHeight - 6) + 'px'; });
+bar.addEventListener('mousedown', (e) => { e.preventDefault(); const b = e.target.closest('[data-f]'); if (!b) return; const f = b.dataset.f;
+  if (f === 'mark') { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#FFE14D'); document.execCommand('styleWithCSS', false, false); }
+  else if (f === 'clear') document.execCommand('removeFormat');
+  else { document.execCommand('styleWithCSS', false, false); document.execCommand(f); }
+  push(); });
+paint();
+})();
+</script>
+</body>
+</html>

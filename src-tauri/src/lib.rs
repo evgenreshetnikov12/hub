@@ -685,6 +685,55 @@ fn usage_clear(app: AppHandle) {
     usage_save(&app);
 }
 
+/// Відкріплений стікер: окреме маленьке вікно без рамки, завжди поверх інших програм.
+#[tauri::command]
+async fn stk_float(app: AppHandle, id: String, x: Option<f64>, y: Option<f64>, w: f64, h: f64) -> Result<(), String> {
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err("bad id".into());
+    }
+    let label = format!("stk-{id}");
+    if let Some(win) = app.get_webview_window(&label) {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+    let mut b = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("sticker.html".into()))
+        .title("Стікер")
+        .inner_size(w.clamp(170.0, 1200.0), h.clamp(130.0, 1000.0))
+        .min_inner_size(170.0, 130.0)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(true)
+        .shadow(true);
+    // ставимо на старе місце, лише якщо воно ще на одному з екранів
+    if let (Some(x), Some(y)) = (x, y) {
+        let ok = app.available_monitors().map(|ms| ms.iter().any(|m| {
+            let f = m.scale_factor();
+            let (mx, my) = (m.position().x as f64 / f, m.position().y as f64 / f);
+            let (mw, mh) = (m.size().width as f64 / f, m.size().height as f64 / f);
+            x + 40.0 >= mx && x + 40.0 <= mx + mw && y + 10.0 >= my && y + 10.0 <= my + mh
+        })).unwrap_or(false);
+        if ok {
+            b = b.position(x, y);
+        } else {
+            b = b.center();
+        }
+    } else {
+        b = b.center();
+    }
+    b.build().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn stk_close(app: AppHandle, id: String) {
+    if let Some(w) = app.get_webview_window(&format!("stk-{id}")) {
+        let _ = w.destroy();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -733,11 +782,14 @@ pub fn run() {
         .on_window_event(|w, e| {
             // хрестик ховає хаб у трей, щоб його можна було швидко викликати знову
             if let WindowEvent::CloseRequested { api, .. } = e {
+                if w.label() != "main" {
+                    return;
+                }
                 api.prevent_close();
                 let _ = w.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, notify, usage_get, usage_enable, usage_clear, read_image])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, notify, usage_get, usage_enable, usage_clear, read_image, stk_float, stk_close])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }
