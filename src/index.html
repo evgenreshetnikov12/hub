@@ -283,6 +283,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .jrsec.tasks h3{background:#EEF3FD;color:#1E4BB8;padding:8px 12px;border-radius:10px}.jrsec.carry h3{color:#1E4BB8}
 .jrt{display:flex;align-items:center;gap:10px;padding:4px 2px;border-radius:8px}.jrt:hover{background:#F7F5F0}.jrt input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;box-shadow:none;cursor:pointer}
 .jrt .jtx{flex:1;min-width:0;outline:none;font-size:15px;line-height:1.35}.jrt.done .jtx{text-decoration:line-through;color:var(--mute)}.jrt .x{opacity:0}.jrt:hover .x{opacity:1}
+.jrt .jsph{font-size:11.5px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border-radius:99px;padding:2px 8px;white-space:nowrap}.jrt .jcar{font-size:11.5px;color:#1E4BB8;white-space:nowrap}
 .jrt .mv{font-size:12px;color:var(--blue);background:none;border:0;cursor:pointer;opacity:0;white-space:nowrap}.jrt:hover .mv{opacity:1}
 .jradd{display:flex;gap:6px;margin-top:6px}.jradd input{flex:1;height:36px;border:0;border-radius:10px;padding:0 12px;background:var(--soft);outline:none;font-size:14px}.jradd input:focus{box-shadow:0 0 0 2px var(--blue)}
 .jrta{width:100%;min-height:64px;resize:none;border:0;border-radius:12px;padding:10px 12px;background:var(--soft);font:inherit;font-size:14.5px;line-height:1.5;outline:none;overflow:hidden}.jrta:focus{box-shadow:0 0 0 2px var(--blue);background:#fff}
@@ -853,9 +854,9 @@ document.addEventListener('pointerup', () => {
   document.querySelectorAll('#todayBox.over').forEach((x) => x.classList.remove('over'));
   if (t.today) {
     const tid = d.kind === 'today' ? d.id : d.id, sid = d.kind === 'today' ? d.el.dataset.sid : D.current;
-    D.today = (D.today || []).filter((r) => r.tid !== tid);
+    const old = (D.today || []).find((r) => r.tid === tid); D.today = (D.today || []).filter((r) => r.tid !== tid);
     const bt = t.before ? t.before.dataset.tid : null, bi = bt ? D.today.findIndex((r) => r.tid === bt) : -1;
-    D.today.splice(bi < 0 ? D.today.length : bi, 0, { sid, tid }); save(); renderToday(); return;
+    D.today.splice(bi < 0 ? D.today.length : bi, 0, { sid, tid, since: (old && old.since) || pdKey() }); save(); renderToday(); return;
   }
   const beforeId = t.before ? (t.before.dataset.id || t.before.dataset.sph) : null;
   if (d.kind === 'sph') {
@@ -1800,22 +1801,40 @@ function jrPrevOpen(k) { // найближча попередня нотатка
 function jrAutoDone(k) { // задачі з канбану, виконані цього дня
   const out = []; D.spheres.forEach((sp) => sp.tasks.forEach((t) => { if (t.doneAt && pdKey(new Date(t.doneAt)) === k) out.push(t.text); })); return out;
 }
+// «На сьогодні» = «Мої задачі» щоденника. Опівночі список записується в нотатку дня, виконані прибираються, невиконані лишаються
+function jrSnap(k) { jr(k).snap = todayItems().map((r) => { const sp = D.spheres.find((x) => x.id === r.sid), t = sp.tasks.find((x) => x.id === r.tid); return { sid: sp.id, tid: t.id, text: t.text, done: tStatus(t) === 'done', sph: sp.name, color: sp.color }; }); }
+function jrRollover() {
+  const k = pdKey(), last = D.todayDate;
+  // разове перенесення задач, які були додані прямо в щоденник (версія 0.54)
+  const n0 = D.journal && D.journal[k], sp0 = D.spheres.find((x) => x.id === (D.current || D.spheres[0]?.id));
+  if (n0 && sp0 && (n0.tasks || []).some((t) => !t.moved)) { n0.tasks.filter((t) => !t.moved).forEach((t) => { const nt = { id: uid(), text: t.text, done: false, status: firstCol(sp0) }; if (t.done) setStatus(nt, 'done'); sp0.tasks.push(nt); (D.today = D.today || []).push({ sid: sp0.id, tid: nt.id, since: k }); t.moved = true; }); }
+  if (last && last !== k) { jrSnap(last); D.today = todayItems().filter((r) => { const sp = D.spheres.find((x) => x.id === r.sid); return tStatus(sp.tasks.find((t) => t.id === r.tid)) !== 'done'; }); }
+  if (last !== k || n0) { D.todayDate = k; save(); renderToday(); if ($('#jrDlg').open) renderJournal(); }
+}
+setInterval(jrRollover, 60e3); setTimeout(jrRollover, 1500);
 function renderJournal() {
-  const n = jr(jrDay), today = pdKey(), yest = pdKey(new Date(Date.now() - 864e5));
-  $('#jrDate').textContent = jrDay === today ? 'Сьогодні, ' + jrFmt(jrDay).split(', ').pop() : jrFmt(jrDay);
-  const keys = [...new Set([today, ...Object.keys(D.journal || {}).filter((k) => jrHas(D.journal[k]))])].sort().reverse();
-  $('#jrList').innerHTML = keys.map((k) => { const t = D.journal[k] ? (D.journal[k].tasks || []) : []; const dn = t.filter((x) => x.done).length;
-    return `<button type="button" data-jr="${k}" class="${k === jrDay ? 'on' : ''}">${k === today ? 'Сьогодні' : k === yest ? 'Вчора' : jrFmt(k)}${t.length ? `<small>${dn}/${t.length}</small>` : ''}</button>`; }).join('');
-  const row = (t, carry) => `<div class="jrt ${t.done ? 'done' : ''}" data-jt="${t.id}" ${carry ? `data-from="${carry}"` : ''}><input type="checkbox" ${t.done ? 'checked' : ''} aria-label="Виконано">
-    <span class="jtx" ${carry ? '' : 'contenteditable="plaintext-only"'}>${esc(t.text)}</span>${carry ? '<button type="button" class="mv" data-jact="move">→ у мої задачі</button>' : ''}${carry ? '' : xBtn('jrDel', 'Видалити')}</div>`;
-  const [pk, pOpen] = jrPrevOpen(jrDay);
+  const today = pdKey(), live = jrDay === today, n = jr(jrDay), yest = pdKey(new Date(Date.now() - 864e5));
+  if (!live && jrDay === D.todayDate) jrSnap(jrDay);
+  $('#jrDate').textContent = live ? 'Сьогодні, ' + jrFmt(jrDay).split(', ').pop() : jrFmt(jrDay);
+  const cntOf = (k) => { if (k === today) { const L = todayItems(); return [L.filter((r) => { const sp = D.spheres.find((x) => x.id === r.sid); return tStatus(sp.tasks.find((t) => t.id === r.tid)) === 'done'; }).length, L.length]; }
+    const x = D.journal[k] || {}, a = [...(x.snap || []), ...(x.tasks || []).filter((t) => !t.moved)]; return [a.filter((t) => t.done).length, a.length]; };
+  const keys = [...new Set([today, ...Object.keys(D.journal || {}).filter((k) => jrHas(D.journal[k]) || (D.journal[k].snap || []).length)])].sort().reverse();
+  $('#jrList').innerHTML = keys.map((k) => { const [dn, all] = cntOf(k);
+    return `<button type="button" data-jr="${k}" class="${k === jrDay ? 'on' : ''}">${k === today ? 'Сьогодні' : k === yest ? 'Вчора' : jrFmt(k)}${all ? `<small>${dn}/${all}</small>` : ''}</button>`; }).join('');
+  const CHKS = (on) => `<input type="checkbox" ${on ? 'checked' : ''} aria-label="Виконано">`;
+  let rows = '';
+  if (live) {
+    rows = todayItems().map((r) => { const sp = D.spheres.find((x) => x.id === r.sid), t = sp.tasks.find((x) => x.id === r.tid), dn = tStatus(t) === 'done';
+      return `<div class="jrt ${dn ? 'done' : ''}" data-tsid="${sp.id}" data-ttid="${t.id}">${CHKS(dn)}<span class="jtx">${esc(t.text)}</span>${r.since && r.since < today ? '<span class="jcar" title="Перенесено з попереднього дня">↻ з учора</span>' : ''}<span class="jsph" style="--c:${esc(sp.color)}">${esc(sp.name)}</span><button type="button" class="x" data-jact="rmToday" aria-label="Прибрати зі списку на сьогодні"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`; }).join('');
+  } else {
+    rows = (n.snap || []).map((t) => `<div class="jrt ${t.done ? 'done' : ''}">${CHKS(t.done).replace('<input', '<input disabled')}<span class="jtx">${esc(t.text)}</span><span class="jsph" style="--c:${esc(t.color)}">${esc(t.sph)}</span></div>`).join('')
+      + (n.tasks || []).filter((t) => !t.moved).map((t) => `<div class="jrt ${t.done ? 'done' : ''}">${CHKS(t.done).replace('<input', '<input disabled')}<span class="jtx">${esc(t.text)}</span></div>`).join('');
+  }
   const auto = jrAutoDone(jrDay);
   $('#jrBody').innerHTML = `
-    <section class="jrsec tasks"><h3>Мої задачі</h3>
-      ${(n.tasks || []).filter((t) => !t.moved).map((t) => row(t)).join('')}
-      <form class="jradd" id="jrAdd"><input id="jrIn" placeholder="Нова задача і Enter…" aria-label="Нова задача" autocomplete="off"></form></section>
-    ${pOpen.length ? `<section class="jrsec carry"><h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Невиконані задачі з ${jrParse(pk).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' })}${pk === pdKey(new Date(+jrParse(jrDay) - 864e5)) ? ' (вчора)' : ''}<button type="button" class="ghost" data-jact="moveAll" data-from="${pk}" style="margin-left:auto;font-size:13px">Перенести всі</button></h3>
-      ${pOpen.map((t) => row(t, pk)).join('')}</section>` : ''}
+    <section class="jrsec tasks"><h3>Мої задачі${live ? '<span class="hint" style="margin-left:auto;font-size:12px;font-weight:500">це той самий список, що й «На сьогодні»</span>' : ''}</h3>
+      ${rows || `<p class="hint" style="margin:4px 2px">${live ? 'Поки порожньо. Додай задачу тут або в «На сьогодні».' : 'Задач цього дня не записано.'}</p>`}
+      ${live ? '<form class="jradd" id="jrAdd"><input id="jrIn" placeholder="Нова задача і Enter… (піде у відкриту сферу)" aria-label="Нова задача" autocomplete="off"></form>' : ''}</section>
     ${JR_SEC.map(([f, h, ph]) => `<section class="jrsec"><h3>${h}</h3>${f === 'doneTxt' && auto.length ? `<p class="jrauto">З канбану: ${auto.map((x) => `<span>✓ ${esc(x)}</span>`).join('')}</p>` : ''}<textarea class="jrta" data-jf="${f}" placeholder="${ph}" aria-label="${h}">${esc(n[f] || '')}</textarea></section>`).join('')}`;
   document.querySelectorAll('.jrta').forEach(jrGrow);
 }
@@ -1828,18 +1847,16 @@ $('#jrNext').onclick = () => { jrDay = pdKey(new Date(+jrParse(jrDay) + 864e5 + 
 $('#jrToday').onclick = () => { jrDay = pdKey(); renderJournal(); };
 $('#jrDlg').addEventListener('click', (e) => {
   const d = e.target.closest('[data-jr]'); if (d) { jrDay = d.dataset.jr; renderJournal(); return; }
-  const cb = e.target.closest('.jrt input[type=checkbox]'); if (cb) { const [, t] = jrFind(cb); if (t) { t.done = cb.checked; save(); renderJournal(); } return; }
-  const a = e.target.closest('[data-jact],[data-act="jrDel"]'); if (!a) return;
-  const act = a.dataset.jact || a.dataset.act;
-  if (act === 'jrDel') { const [n, t] = jrFind(a); n.tasks.splice(n.tasks.indexOf(t), 1); }
-  if (act === 'move') { const [, t] = jrFind(a); t.moved = true; jr(jrDay).tasks.push({ id: uid(), text: t.text, done: false }); }
-  if (act === 'moveAll') { jr(a.dataset.from).tasks.filter((t) => !t.done && !t.moved).forEach((t) => { t.moved = true; jr(jrDay).tasks.push({ id: uid(), text: t.text, done: false }); }); }
-  save(); renderJournal();
+  const row = e.target.closest('[data-ttid]'); if (!row) return;
+  const sp = D.spheres.find((x) => x.id === row.dataset.tsid), t = sp && sp.tasks.find((x) => x.id === row.dataset.ttid); if (!t) return;
+  if (e.target.closest('input[type=checkbox]')) setStatus(t, tStatus(t) === 'done' ? firstCol(sp) : 'done');
+  else if (e.target.closest('[data-jact="rmToday"]')) D.today = (D.today || []).filter((r) => r.tid !== t.id);
+  else return;
+  save(); renderSpheres(); renderMain(); renderJournal();
 });
-$('#jrDlg').addEventListener('submit', (e) => { if (e.target.id !== 'jrAdd') return; e.preventDefault(); const v = $('#jrIn').value.trim(); if (!v) return; jr(jrDay).tasks.push({ id: uid(), text: v, done: false }); save(); renderJournal(); $('#jrIn').focus(); });
+$('#jrDlg').addEventListener('submit', (e) => { if (e.target.id !== 'jrAdd') return; e.preventDefault(); const v = $('#jrIn').value.trim(), sp = D.spheres.find((x) => x.id === tdSph()); if (!v || !sp) return;
+  const t = { id: uid(), text: v, done: false, status: firstCol(sp) }; sp.tasks.push(t); (D.today = D.today || []).push({ sid: sp.id, tid: t.id, since: pdKey() }); save(); renderSpheres(); renderMain(); renderJournal(); $('#jrIn').focus(); });
 $('#jrDlg').addEventListener('input', (e) => { const ta = e.target.closest('.jrta'); if (ta) { jr(jrDay)[ta.dataset.jf] = ta.value; jrGrow(ta); save(); } });
-$('#jrDlg').addEventListener('focusout', (e) => { const sp = e.target.closest('.jtx'); if (!sp || !sp.isContentEditable) return; const [n, t] = jrFind(sp); const v = sp.innerText.trim(); if (!t || t.text === v) return; if (!v) n.tasks.splice(n.tasks.indexOf(t), 1); else t.text = v; save(); renderJournal(); });
-$('#jrDlg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.jtx')) { e.preventDefault(); e.target.blur(); } });
 
 /* ---------- справи на сьогодні ---------- */
 const todayItems = () => (D.today = (D.today || []).filter((r) => { const sp = D.spheres.find((x) => x.id === r.sid); return sp && sp.tasks.some((t) => t.id === r.tid); }));
@@ -1868,7 +1885,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id !== 'tdAdd') return; e.preventDefault();
   const v = $('#tdIn').value.trim(), sp = D.spheres.find((x) => x.id === tdSph()); if (!v || !sp) return;
   const t = { id: uid(), text: v, done: false, status: firstCol(sp) }; sp.tasks.push(t);
-  (D.today = D.today || []).push({ sid: sp.id, tid: t.id }); save(); renderSpheres(); renderMain(); $('#tdIn').focus();
+  (D.today = D.today || []).push({ sid: sp.id, tid: t.id, since: pdKey() }); save(); renderSpheres(); renderMain(); $('#tdIn').focus();
 });
 // змінити сферу задачі зі списку «На сьогодні»
 function moveTask(t, from, to) {
