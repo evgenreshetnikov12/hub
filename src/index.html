@@ -260,6 +260,8 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .sphmenu i{width:10px;height:10px;border-radius:50%;flex:none}.sphmenu hr{border:0;border-top:1px solid #eee;margin:4px 0}
 .titem .x{opacity:0}.titem:hover .x{opacity:1}.titem.fire{background:#FFF1D6;box-shadow:inset 3px 0 0 #F7931E}
 .today .hint{font-size:13px;margin:auto 0;text-align:center;padding:10px}
+.stk .tx .bl{position:relative;padding-left:16px}.stk .tx .bl::before{content:'•';position:absolute;left:3px;top:0;font-weight:800}
+.fmtmenu button{justify-content:space-between;gap:18px}.fmtmenu small{color:var(--mute);font-size:11.5px}
 .stk .tx .ck{position:relative;padding-left:22px}.stk .tx .ck::before{content:"";position:absolute;left:0;top:.2em;width:13px;height:13px;border:2px solid rgba(0,0,0,.45);border-radius:4px;background:#fff;cursor:pointer}
 .stk .tx .ck.on{text-decoration:line-through;color:rgba(0,0,0,.45)}.stk .tx .ck.on::before{background:#0E9F6E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat;border-color:#0E9F6E}
 .lb.ckb{font-size:13px}
@@ -293,6 +295,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .stk.droptgt{outline:3px dashed var(--blue);outline-offset:4px}
 .stacklist{display:flex;flex-wrap:wrap;gap:14px;max-height:68vh;overflow-y:auto;padding:4px}.stk.instack{position:relative;width:220px}.stk.instack .hdots{display:none}.stk.instack .ghead{cursor:default}
 .lb.unst{font-size:12px;font-weight:700;color:var(--blue);white-space:nowrap;width:auto;padding:0 4px}
+.stk .sw{display:inline-flex;align-items:center}.stk .sw button:not(.cur){width:0!important;margin:0!important;padding:0;border-width:0!important;opacity:0;transition:width .15s,opacity .15s,margin .15s}.stk .sw:hover button:not(.cur),.stk .sw:focus-within button:not(.cur){width:16px!important;margin:0 2px!important;border-width:1.5px!important;opacity:1}
 .z-sph{background:#ECE8F6}.z-day{background:#E4ECFA}.z-stk{background:#EFE5CF}.z-lnk{background:#E3F1E8}
 .z-day .card,.z-lnk .card{box-shadow:none}
 .row{gap:22px}
@@ -611,6 +614,7 @@ function cleanHtml(html, link) {
       }
       if (!tag) { out += inner; return; }
       if (tag === 'div' && n.classList && n.classList.contains('ck')) { out += `<div class="ck${n.classList.contains('on') ? ' on' : ''}">${inner || '<br>'}</div>`; return; }
+      if (tag === 'div' && n.classList && n.classList.contains('bl')) { out += `<div class="bl">${inner || '<br>'}</div>`; return; }
       out += tag === 'br' ? '<br>' : `<${tag}>${inner}</${tag}>`;
     });
     return out;
@@ -1025,7 +1029,7 @@ function stkCard(k, extra) {
         <button class="lb" data-act="zDown" aria-label="На задній план" title="На задній план">${lay(1)}</button>
       </div>
       <div class="tx" contenteditable="true" data-edit="stk">${stkHtml(k)}</div>
-      <div class="ft"><button class="lb ckb" data-ck="1" aria-label="Пункт чекліста" title="Чекліст: зробити рядок пунктом з галочкою"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg></button><span class="sw">${STK.map((c, ci) => `<button data-act="col" data-c="${ci}" aria-label="Колір ${ci + 1}" style="background:${c}"></button>`).join('')}</span>${extra.unstack ? '<button class="lb unst" data-act="unstack" title="Витягнути зі стопки на дошку" aria-label="Витягнути зі стопки">↗</button>' : ''}${xBtn('delStk', 'Зняти стікер')}</div>
+      <div class="ft"><span class="sw">${STK.map((c, ci) => `<button data-act="col" data-c="${ci}" class="${ci === (((+k.c % STK.length) + STK.length) % STK.length || 0) ? 'cur' : ''}" aria-label="Колір ${ci + 1}" title="Колір стікера" style="background:${c}"></button>`).join('')}</span>${extra.unstack ? '<button class="lb unst" data-act="unstack" title="Витягнути зі стопки на дошку" aria-label="Витягнути зі стопки">↗</button>' : ''}${xBtn('delStk', 'Зняти стікер')}</div>
     </div>`;
 }
 let stackOpen = null;
@@ -1699,20 +1703,38 @@ function stkLines(tx) { // розкласти вміст на рядки-div
   });
   tx.innerHTML = ''; out.forEach((d) => tx.appendChild(d));
 }
-let ckSel = null;
-document.addEventListener('mousedown', (e) => { if (e.target.closest('[data-ck]')) { e.preventDefault(); const sel = getSelection(); ckSel = sel.rangeCount ? sel.getRangeAt(0) : null; } });
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-ck]'); if (!b) return;
-  const tx = b.closest('.stk').querySelector('.tx'); let r = ckSel; ckSel = null;
-  if (r && tx.contains(r.startContainer)) {
-    const mk = document.createElement('span'); mk.id = 'ckmk'; r.collapse(true); r.insertNode(mk);
-    stkLines(tx); const m = tx.querySelector('#ckmk'); const line = m.closest('.tx > div'); m.remove();
-    if (line) { line.classList.toggle('ck'); line.classList.remove('on'); const rr = document.createRange(); rr.selectNodeContents(line); rr.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(rr); }
-  } else {
-    stkLines(tx); const d = document.createElement('div'); d.className = 'ck'; d.appendChild(document.createElement('br')); tx.appendChild(d);
-    tx.focus(); const rr = document.createRange(); rr.setStart(d, 0); rr.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(rr);
+// перетворити рядки виділення на пункти чекліста (ck) або список з крапками (bl)
+function lineToggle(tx, cls, r) {
+  if (!r || !tx.contains(r.startContainer)) { // курсора немає — новий пункт у кінці
+    stkLines(tx); const d = document.createElement('div'); d.className = cls; d.appendChild(document.createElement('br')); tx.appendChild(d);
+    tx.focus(); const rr = document.createRange(); rr.setStart(d, 0); rr.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(rr); saveStk(tx); return;
   }
+  const a = document.createElement('span'), b = document.createElement('span'); a.id = 'ckA'; b.id = 'ckB';
+  const r2 = r.cloneRange(); r2.collapse(false); r2.insertNode(b); const r1 = r.cloneRange(); r1.collapse(true); r1.insertNode(a);
+  stkLines(tx); const kids = [...tx.children], la = tx.querySelector('#ckA').closest('.tx > div'), lb = tx.querySelector('#ckB').closest('.tx > div');
+  const lines = kids.slice(kids.indexOf(la), kids.indexOf(lb) + 1); tx.querySelector('#ckA').remove(); tx.querySelector('#ckB').remove();
+  const all = lines.every((l) => l.classList.contains(cls));
+  lines.forEach((l) => { l.classList.remove('ck', 'bl', 'on'); if (!all) l.classList.add(cls); });
+  const rr = document.createRange(); rr.selectNodeContents(lines[lines.length - 1]); rr.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(rr);
   saveStk(tx);
+}
+const SFMT = [['ck', '☑ Чекліст (пункт з галочкою)'], ['bl', '• Список з крапками'], null, ['bold', '<b>Ж</b>  Жирний', 'Ctrl+B'], ['italic', '<i>К</i>  Курсив', 'Ctrl+I'], ['underline', '<u>П</u>  Підкреслити', 'Ctrl+U'], ['strike', '<s>З</s>  Закреслити', 'Ctrl+Shift+X'], ['mark', '<span style="background:#FFE58A;padding:0 3px">М</span>  Маркер', 'Ctrl+Shift+H'], null, ['clear', '✕  Прибрати форматування']];
+document.addEventListener('contextmenu', (e) => {
+  const tx = e.target.closest && e.target.closest('.stk .tx'); if (!tx) return; e.preventDefault();
+  const sel = getSelection(); let r = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  if (!r || !tx.contains(r.startContainer)) { const p = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY); if (p && tx.contains(p.startContainer)) { r = p; tx.focus(); sel.removeAllRanges(); sel.addRange(p); } }
+  document.querySelectorAll('.sphmenu').forEach((m) => m.remove());
+  const m = document.createElement('div'); m.className = 'sphmenu fmtmenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = SFMT.map((x) => x ? `<button type="button" role="menuitem" data-sf="${x[0]}"><span>${x[1]}</span>${x[2] ? `<small>${x[2]}</small>` : ''}</button>` : '<hr>').join('');
+  document.body.appendChild(m); const z = parseFloat(document.body.style.zoom) || 1;
+  m.style.left = (e.clientX / z + 4) + 'px'; m.style.top = (e.clientY / z + 4) + 'px';
+  const mr = m.getBoundingClientRect(); if (mr.right > innerWidth - 8) m.style.left = ((e.clientX - mr.width) / z - 4) + 'px'; if (mr.bottom > innerHeight - 8) m.style.top = ((e.clientY - mr.height) / z - 4) + 'px';
+  m.addEventListener('mousedown', (ev) => ev.preventDefault());
+  m.onclick = (ev) => { const b = ev.target.closest('[data-sf]'); if (!b) return; m.remove(); const k = b.dataset.sf;
+    const s2 = getSelection(); if (r) { s2.removeAllRanges(); s2.addRange(r); }
+    if (k === 'ck' || k === 'bl') { lineToggle(tx, k, r); return; }
+    if (['bold', 'italic', 'underline'].includes(k)) { document.execCommand('styleWithCSS', false, false); document.execCommand(k); saveStk(tx); return; }
+    if (r && !r.collapsed) fmt(k); };
 });
 // клік по квадратику — відмітити
 document.addEventListener('mousedown', (e) => {
@@ -1724,9 +1746,9 @@ document.addEventListener('mousedown', (e) => {
 // Enter у пункті: новий пункт без галочки; Enter у порожньому пункті — вихід зі списку
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.shiftKey) return; const sel = getSelection(); if (!sel.rangeCount) return;
-  const n = sel.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); const ck = el && el.closest('.stk .tx .ck'); if (!ck) return;
-  if (!ck.textContent.trim()) { e.preventDefault(); ck.classList.remove('ck', 'on'); return; }
-  setTimeout(() => { const s2 = getSelection(); if (!s2.rangeCount) return; const a = s2.anchorNode, l = a && (a.nodeType === 1 ? a : a.parentElement).closest('.stk .tx > div'); if (l && l !== ck) { l.classList.add('ck'); if (!l.textContent.trim()) l.classList.remove('on'); } }, 0);
+  const n = sel.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); const ck = el && el.closest('.stk .tx .ck, .stk .tx .bl'); if (!ck) return; const cls = ck.classList.contains('bl') ? 'bl' : 'ck';
+  if (!ck.textContent.trim()) { e.preventDefault(); ck.classList.remove('ck', 'bl', 'on'); return; }
+  setTimeout(() => { const s2 = getSelection(); if (!s2.rangeCount) return; const a = s2.anchorNode, l = a && (a.nodeType === 1 ? a : a.parentElement).closest('.stk .tx > div'); if (l && l !== ck) { l.classList.add(cls); l.classList.remove('on'); } }, 0);
 });
 
 
@@ -1976,7 +1998,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------- панелька форматування для стікерів ---------- */
 const bar = document.createElement('div'); bar.id = 'fmtBar'; bar.hidden = true;
-bar.innerHTML = '<button data-fmt="strike" aria-label="Закреслити" title="Закреслити (Ctrl+Shift+X)"><s>abc</s></button><button data-fmt="mark" aria-label="Маркер" title="Маркер (Ctrl+Shift+H)"><span style="background:' + MARK + ';padding:0 3px">abc</span></button><button data-fmt="clear" aria-label="Прибрати форматування" title="Прибрати форматування">✕</button>';
+bar.innerHTML = '<button data-fmt="bold" aria-label="Жирний" title="Жирний (Ctrl+B)"><b>Ж</b></button><button data-fmt="italic" aria-label="Курсив" title="Курсив (Ctrl+I)"><i>К</i></button><button data-fmt="underline" aria-label="Підкреслити" title="Підкреслити (Ctrl+U)"><u>П</u></button><button data-fmt="strike" aria-label="Закреслити" title="Закреслити (Ctrl+Shift+X)"><s>abc</s></button><button data-fmt="mark" aria-label="Маркер" title="Маркер (Ctrl+Shift+H)"><span style="background:' + MARK + ';padding:0 3px">abc</span></button><button data-fmt="clear" aria-label="Прибрати форматування" title="Прибрати форматування">✕</button>';
 document.body.appendChild(bar);
 const selInStk = () => { const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed) return null; const n = sel.anchorNode; const el = (n.nodeType === 1 ? n : n.parentElement).closest('[data-edit="stk"]'); return el; };
 document.addEventListener('selectionchange', () => {
@@ -1987,7 +2009,8 @@ document.addEventListener('selectionchange', () => {
 function fmt(kind) {
   const el = selInStk(); if (!el) return;
   document.execCommand('styleWithCSS', false, false);
-  if (kind === 'strike') document.execCommand('strikeThrough');
+  if (['bold', 'italic', 'underline'].includes(kind)) document.execCommand(kind);
+  else if (kind === 'strike') document.execCommand('strikeThrough');
   else if (kind === 'mark') {
     const r = getSelection().getRangeAt(0);
     const marks = [...el.querySelectorAll('mark, span[style*="background"]')].filter((m) => r.intersectsNode(m));
