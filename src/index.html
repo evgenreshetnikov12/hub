@@ -266,7 +266,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .strow{display:grid;grid-template-columns:150px 1fr 80px;align-items:center;gap:10px;font-size:14px}.strow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .strow .bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.strow .bar i{display:block;height:100%;border-radius:6px}.strow span{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
 #statsPer button.on,#pomoModes button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.setdlg{max-width:820px;width:94%;padding:0;overflow:hidden}.setdlg form{display:flex;flex-direction:column;height:min(86vh,680px)}
+.setdlg{max-width:820px;width:94%;padding:0;overflow:hidden}.setdlg>form{display:flex;flex-direction:column;height:min(86vh,680px)}
 .sethead{padding:18px 22px 12px;border-bottom:1px solid #EEEBE4}.sethead h2{margin:0}
 .setgrid{display:grid;grid-template-columns:190px 1fr;min-height:0;flex:1}
 .setnav{display:flex;flex-direction:column;gap:2px;padding:12px 10px;background:#F7F5F0;border-right:1px solid #EEEBE4}
@@ -276,6 +276,17 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .setdlg .dbtn{padding:12px 22px;border-top:1px solid #EEEBE4;margin:0;background:#fff}
 @media (max-width:640px){.setgrid{grid-template-columns:1fr}.setnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #EEEBE4}}
 .icaldet{margin-top:6px}.icaldet summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--mute);padding:6px 0}.icaldet summary:hover{color:var(--ink)}
+.jrdlg{max-width:900px}.jrwrap{display:flex;flex-direction:column;height:min(88vh,760px)}
+.jrnav{display:flex;align-items:center;gap:4px;margin-left:14px}.jrnav b{min-width:150px;text-align:center;font-size:15px}.jrnav .ghost{font-size:18px;padding:2px 8px}#jrToday{font-size:13px}
+.jrlist{overflow-y:auto}.jrlist button{justify-content:space-between;font-weight:500;font-size:13.5px}.jrlist button small{color:var(--mute);font-weight:600}
+.jrsec{margin:0 0 18px}.jrsec h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.jrsec.tasks h3{background:#EEF3FD;color:#1E4BB8;padding:8px 12px;border-radius:10px}.jrsec.carry h3{color:#1E4BB8}
+.jrt{display:flex;align-items:center;gap:10px;padding:4px 2px;border-radius:8px}.jrt:hover{background:#F7F5F0}.jrt input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;box-shadow:none;cursor:pointer}
+.jrt .jtx{flex:1;min-width:0;outline:none;font-size:15px;line-height:1.35}.jrt.done .jtx{text-decoration:line-through;color:var(--mute)}.jrt .x{opacity:0}.jrt:hover .x{opacity:1}
+.jrt .mv{font-size:12px;color:var(--blue);background:none;border:0;cursor:pointer;opacity:0;white-space:nowrap}.jrt:hover .mv{opacity:1}
+.jradd{display:flex;gap:6px;margin-top:6px}.jradd input{flex:1;height:36px;border:0;border-radius:10px;padding:0 12px;background:var(--soft);outline:none;font-size:14px}.jradd input:focus{box-shadow:0 0 0 2px var(--blue)}
+.jrta{width:100%;min-height:64px;resize:none;border:0;border-radius:12px;padding:10px 12px;background:var(--soft);font:inherit;font-size:14.5px;line-height:1.5;outline:none;overflow:hidden}.jrta:focus{box-shadow:0 0 0 2px var(--blue);background:#fff}
+.jrauto{font-size:13px;color:var(--mute);margin:0 0 6px}.jrauto span{display:inline-block;background:#E6F6EC;color:#1B7F45;border-radius:99px;padding:1px 8px;margin:2px 4px 2px 0}
 .z-sph{background:#ECE8F6}.z-day{background:#E4ECFA}.z-stk{background:#EFE5CF}.z-lnk{background:#E3F1E8}
 .z-day .card,.z-lnk .card{box-shadow:none}
 .row{gap:22px}
@@ -316,6 +327,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
       <span class="save" id="saveState"></span>
       <button class="pill pomo" id="pomoBtn" title="Таймер Помодоро" aria-label="Таймер Помодоро"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-4.5 0-8 3-8 7s3.5 7 8 7 8-3 8-7-3.5-7-8-7z" fill="#E5484D"/><path d="M12 7c-1-2-3-2.5-4.5-2 1.5.3 2.5 1 3 2M12 7c1-2 3-2.5 4.5-2-1.5.3-2.5 1-3 2M12 7V3.5" stroke="#2F9E44" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span id="pomoTime">25:00</span></button>
       <button class="pill" id="openCanvas" title="Полотно: дошка для ідей і планів" aria-label="Полотно"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="9" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/><path d="M10 8.5h4M6.5 13v4.5H14"/></svg>Полотно</button>
+      <button class="pill" id="openJournal" title="Щоденна нотатка" aria-label="Щоденна нотатка"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2z"/><path d="M5 20V4M9 7h6M9 11h6"/></svg>Щоденник</button>
       <button class="pill" id="openStats" title="Де пройшов час" aria-label="Статистика часу"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика</button>
       <button class="pill" id="openSettings" aria-label="Налаштування">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -451,6 +463,17 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
   <p class="hint" style="margin:0 0 10px">Зняті стікери лежать тут 30 днів. Їх можна повернути на дошку.</p>
   <div id="trashList" style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto"></div>
   <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="ghost" id="emptyTrash" style="color:#B3261E">Очистити кошик</button></div>
+</dialog>
+<dialog id="jrDlg" class="setdlg jrdlg">
+  <div class="jrwrap">
+    <div class="sethead" style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Щоденник</h2>
+      <div class="jrnav"><button type="button" class="ghost" id="jrPrev" aria-label="Попередній день">‹</button><b id="jrDate"></b><button type="button" class="ghost" id="jrNext" aria-label="Наступний день">›</button><button type="button" class="ghost" id="jrToday">Сьогодні</button></div>
+      <button type="button" class="ghost" id="jrClose" style="margin-left:auto">Закрити</button></div>
+    <div class="setgrid">
+      <div class="setnav jrlist" id="jrList" aria-label="Попередні нотатки"></div>
+      <div class="setbody" id="jrBody"></div>
+    </div>
+  </div>
 </dialog>
 <dialog id="pomoDlg" style="max-width:400px">
   <div class="ch" style="margin-bottom:10px"><h2 style="margin:0">Помодоро</h2><button type="button" class="ghost" id="pomoClose">Закрити</button></div>
@@ -769,7 +792,7 @@ function taskList(s) {
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-tview]'); if (!b) return; D.settings.taskView = b.dataset.tview; save(); renderMain(); });
 const tStatus = (t) => t.status || (t.done ? 'done' : 'todo');
-const setStatus = (t, st) => { t.status = st; t.done = st === 'done'; };
+const setStatus = (t, st) => { t.status = st; t.done = st === 'done'; if (st === 'done') t.doneAt = t.doneAt || Date.now(); else delete t.doneAt; };
 // перетягування карток між колонками
 /* ---------- перетягування мишкою: картки канбану, рядки списку задач, сфери ---------- */
 let pd = null, skipClick = false;
@@ -1759,6 +1782,64 @@ $('#statsClose').onclick = () => $('#statsDlg').close();
 document.querySelectorAll('#statsPer [data-per]').forEach((b) => { b.onclick = () => { statsPer = +b.dataset.per; document.querySelectorAll('#statsPer [data-per]').forEach((x) => x.classList.toggle('on', x === b)); renderStats(); }; });
 $('#statsOn').onchange = () => { if (APP) inv('usage_enable', { on: $('#statsOn').checked }).catch(() => {}); };
 $('#statsClear').onclick = async () => { if (await askConfirm('Видалити всю статистику програм? Помідори лишаться.', 'Очистити')) { if (APP) await inv('usage_clear').catch(() => {}); renderStats(); } };
+
+
+/* ---------- щоденна нотатка ---------- */
+const JR_SEC = [['doneTxt', 'Список зробленого', 'Що вдалося сьогодні…'], ['about', 'Короткий опис', 'Як пройшов день…'], ['improve', 'Що можна покращити', 'Що зробити інакше завтра…'], ['thanks', 'За що я вдячний', 'Три речі, за які вдячний…']];
+const jrKey = (d) => pdKey(d);
+const jrParse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const jrFmt = (k) => jrParse(k).toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' });
+let jrDay = pdKey();
+const jr = (k) => { D.journal = D.journal || {}; return D.journal[k] || (D.journal[k] = { tasks: [] }); };
+const jrHas = (n) => n && ((n.tasks || []).length || JR_SEC.some(([f]) => (n[f] || '').trim()));
+function jrPrevOpen(k) { // найближча попередня нотатка з невиконаними задачами
+  const keys = Object.keys(D.journal || {}).filter((x) => x < k).sort().reverse();
+  for (const x of keys) { const op = (D.journal[x].tasks || []).filter((t) => !t.done && !t.moved); if (op.length) return [x, op]; }
+  return [null, []];
+}
+function jrAutoDone(k) { // задачі з канбану, виконані цього дня
+  const out = []; D.spheres.forEach((sp) => sp.tasks.forEach((t) => { if (t.doneAt && pdKey(new Date(t.doneAt)) === k) out.push(t.text); })); return out;
+}
+function renderJournal() {
+  const n = jr(jrDay), today = pdKey(), yest = pdKey(new Date(Date.now() - 864e5));
+  $('#jrDate').textContent = jrDay === today ? 'Сьогодні, ' + jrFmt(jrDay).split(', ').pop() : jrFmt(jrDay);
+  const keys = [...new Set([today, ...Object.keys(D.journal || {}).filter((k) => jrHas(D.journal[k]))])].sort().reverse();
+  $('#jrList').innerHTML = keys.map((k) => { const t = D.journal[k] ? (D.journal[k].tasks || []) : []; const dn = t.filter((x) => x.done).length;
+    return `<button type="button" data-jr="${k}" class="${k === jrDay ? 'on' : ''}">${k === today ? 'Сьогодні' : k === yest ? 'Вчора' : jrFmt(k)}${t.length ? `<small>${dn}/${t.length}</small>` : ''}</button>`; }).join('');
+  const row = (t, carry) => `<div class="jrt ${t.done ? 'done' : ''}" data-jt="${t.id}" ${carry ? `data-from="${carry}"` : ''}><input type="checkbox" ${t.done ? 'checked' : ''} aria-label="Виконано">
+    <span class="jtx" ${carry ? '' : 'contenteditable="plaintext-only"'}>${esc(t.text)}</span>${carry ? '<button type="button" class="mv" data-jact="move">→ у мої задачі</button>' : ''}${carry ? '' : xBtn('jrDel', 'Видалити')}</div>`;
+  const [pk, pOpen] = jrPrevOpen(jrDay);
+  const auto = jrAutoDone(jrDay);
+  $('#jrBody').innerHTML = `
+    <section class="jrsec tasks"><h3>Мої задачі</h3>
+      ${(n.tasks || []).filter((t) => !t.moved).map((t) => row(t)).join('')}
+      <form class="jradd" id="jrAdd"><input id="jrIn" placeholder="Нова задача і Enter…" aria-label="Нова задача" autocomplete="off"></form></section>
+    ${pOpen.length ? `<section class="jrsec carry"><h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Невиконані задачі з ${jrParse(pk).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' })}${pk === pdKey(new Date(+jrParse(jrDay) - 864e5)) ? ' (вчора)' : ''}<button type="button" class="ghost" data-jact="moveAll" data-from="${pk}" style="margin-left:auto;font-size:13px">Перенести всі</button></h3>
+      ${pOpen.map((t) => row(t, pk)).join('')}</section>` : ''}
+    ${JR_SEC.map(([f, h, ph]) => `<section class="jrsec"><h3>${h}</h3>${f === 'doneTxt' && auto.length ? `<p class="jrauto">З канбану: ${auto.map((x) => `<span>✓ ${esc(x)}</span>`).join('')}</p>` : ''}<textarea class="jrta" data-jf="${f}" placeholder="${ph}" aria-label="${h}">${esc(n[f] || '')}</textarea></section>`).join('')}`;
+  document.querySelectorAll('.jrta').forEach(jrGrow);
+}
+const jrGrow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.max(64, ta.scrollHeight + 2) + 'px'; };
+const jrFind = (el) => { const r = el.closest('[data-jt]'); const k = r.dataset.from || jrDay; return [jr(k), (jr(k).tasks || []).find((t) => t.id === r.dataset.jt), k]; };
+$('#openJournal').onclick = () => { jrDay = pdKey(); renderJournal(); $('#jrDlg').showModal(); };
+$('#jrClose').onclick = () => $('#jrDlg').close();
+$('#jrPrev').onclick = () => { jrDay = pdKey(new Date(+jrParse(jrDay) - 864e5 + 3600e3)); renderJournal(); };
+$('#jrNext').onclick = () => { jrDay = pdKey(new Date(+jrParse(jrDay) + 864e5 + 3600e3)); renderJournal(); };
+$('#jrToday').onclick = () => { jrDay = pdKey(); renderJournal(); };
+$('#jrDlg').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-jr]'); if (d) { jrDay = d.dataset.jr; renderJournal(); return; }
+  const cb = e.target.closest('.jrt input[type=checkbox]'); if (cb) { const [, t] = jrFind(cb); if (t) { t.done = cb.checked; save(); renderJournal(); } return; }
+  const a = e.target.closest('[data-jact],[data-act="jrDel"]'); if (!a) return;
+  const act = a.dataset.jact || a.dataset.act;
+  if (act === 'jrDel') { const [n, t] = jrFind(a); n.tasks.splice(n.tasks.indexOf(t), 1); }
+  if (act === 'move') { const [, t] = jrFind(a); t.moved = true; jr(jrDay).tasks.push({ id: uid(), text: t.text, done: false }); }
+  if (act === 'moveAll') { jr(a.dataset.from).tasks.filter((t) => !t.done && !t.moved).forEach((t) => { t.moved = true; jr(jrDay).tasks.push({ id: uid(), text: t.text, done: false }); }); }
+  save(); renderJournal();
+});
+$('#jrDlg').addEventListener('submit', (e) => { if (e.target.id !== 'jrAdd') return; e.preventDefault(); const v = $('#jrIn').value.trim(); if (!v) return; jr(jrDay).tasks.push({ id: uid(), text: v, done: false }); save(); renderJournal(); $('#jrIn').focus(); });
+$('#jrDlg').addEventListener('input', (e) => { const ta = e.target.closest('.jrta'); if (ta) { jr(jrDay)[ta.dataset.jf] = ta.value; jrGrow(ta); save(); } });
+$('#jrDlg').addEventListener('focusout', (e) => { const sp = e.target.closest('.jtx'); if (!sp || !sp.isContentEditable) return; const [n, t] = jrFind(sp); const v = sp.innerText.trim(); if (!t || t.text === v) return; if (!v) n.tasks.splice(n.tasks.indexOf(t), 1); else t.text = v; save(); renderJournal(); });
+$('#jrDlg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.jtx')) { e.preventDefault(); e.target.blur(); } });
 
 /* ---------- справи на сьогодні ---------- */
 const todayItems = () => (D.today = (D.today || []).filter((r) => { const sp = D.spheres.find((x) => x.id === r.sid); return sp && sp.tasks.some((t) => t.id === r.tid); }));
