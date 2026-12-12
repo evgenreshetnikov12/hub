@@ -259,6 +259,8 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .tdsph button i{width:8px;height:8px;border-radius:50%;background:var(--c)}.tdsph button.on{background:var(--c);color:#fff;font-weight:600}.tdsph button.on i{background:#fff}
 .sphmenu{position:fixed;z-index:900;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:flex;flex-direction:column;min-width:190px}
 .sphmenu button{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 10px;border-radius:8px;font-size:14px;background:none;border:0;cursor:pointer}.sphmenu button:hover,.sphmenu button:focus{background:var(--soft);outline:none}.sphmenu button.on{font-weight:700}
+.voice .vdot{width:8px;height:8px;border-radius:50%;background:#B8BCC6;flex:none}.voice.on{background:#E6F6EC;color:#1B7F45}.voice.on .vdot{background:#2F9E44;box-shadow:0 0 0 3px rgba(47,158,68,.2)}.voice.wait .vdot{background:#F5A524}
+.vhint{padding:6px 10px 4px;font-size:12.5px;color:#6b7280;max-width:240px;line-height:1.35}
 .sphmenu i{width:10px;height:10px;border-radius:50%;flex:none}.sphmenu hr{border:0;border-top:1px solid #eee;margin:4px 0}
 .titem .x{opacity:0}.titem:hover .x{opacity:1}.titem.fire{background:#FFF1D6;box-shadow:inset 3px 0 0 #F7931E}
 .today .hint{font-size:13px;margin:auto 0;text-align:center;padding:10px}
@@ -341,6 +343,7 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
     <div style="display:flex;gap:8px;align-items:center">
       <span class="save" id="saveState"></span>
       <button class="pill pomo" id="pomoBtn" title="Таймер Помодоро" aria-label="Таймер Помодоро"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-4.5 0-8 3-8 7s3.5 7 8 7 8-3 8-7-3.5-7-8-7z" fill="#E5484D"/><path d="M12 7c-1-2-3-2.5-4.5-2 1.5.3 2.5 1 3 2M12 7c1-2 3-2.5 4.5-2-1.5.3-2.5 1-3 2M12 7V3.5" stroke="#2F9E44" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span id="pomoTime">25:00</span></button>
+      <button class="pill voice" id="voiceBtn" title="Голосове керування ПК" aria-label="Голосове керування"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Голос<span class="vdot"></span></button>
       <button class="pill" id="openCanvas" title="Полотно: дошка для ідей і планів" aria-label="Полотно"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="9" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/><path d="M10 8.5h4M6.5 13v4.5H14"/></svg>Полотно</button>
       <button class="pill" id="openJournal" title="Щоденна нотатка" aria-label="Щоденна нотатка"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2z"/><path d="M5 20V4M9 7h6M9 11h6"/></svg>Щоденник</button>
       <button class="pill" id="openStats" title="Де пройшов час" aria-label="Статистика часу"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика</button>
@@ -2258,6 +2261,50 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); e.stopPropagation(); inv('plugin:opener|open_url', { url: u }).catch(() => {});
 }, true);
 setInterval(() => { loadWeather(); loadIcs(true); renderWeek(); }, 15 * 60e3);
+// ---- Голос: голосове керування ПК (окремий процес, Whisper локально)
+const voice = { running: false, installed: false, wait: false };
+function voiceUi() {
+  const b = $('#voiceBtn'); b.classList.toggle('on', voice.running); b.classList.toggle('wait', voice.wait && !voice.running);
+  b.title = voice.running ? 'Голос увімкнено: затисни правий Ctrl і говори' : (voice.wait ? 'Голос запускається…' : 'Голосове керування ПК (вимкнено)');
+}
+async function voicePoll() {
+  if (!APP) return;
+  try { const s = await inv('voice_status'); voice.running = s.running; voice.installed = s.installed; if (s.running) voice.wait = false; } catch (e) {}
+  voiceUi();
+}
+async function voiceStart() {
+  if (!APP) { setState('Голос працює лише в програмі', true); return; }
+  try {
+    voice.wait = true; voiceUi();
+    const r = await inv('voice_start');
+    if (r === 'installing') setState('Перший запуск Голосу: у чорному вікні встановлюється потрібне, кілька хвилин');
+    else setState('Голос запускається: затисни правий Ctrl і говори');
+    let n = 0; const t = setInterval(async () => { await voicePoll(); if (voice.running || ++n > 200) { clearInterval(t); voice.wait = false; voiceUi(); } }, 3000);
+  } catch (e) { voice.wait = false; voiceUi(); setState('Голос: ' + e, true); }
+}
+async function voiceStop() { try { await inv('voice_stop'); } catch (e) {} setTimeout(voicePoll, 800); }
+$('#voiceBtn').onclick = (ev) => {
+  const btn = ev.currentTarget;
+  document.querySelectorAll('.sphmenu').forEach((m) => m.remove());
+  const m = document.createElement('div'); m.className = 'sphmenu'; m.setAttribute('role', 'menu');
+  const auto = !!D.settings.voiceAuto;
+  m.innerHTML = `<div class="vhint">${voice.running ? '🟢 Увімкнено. Затисни <b>правий Ctrl</b>, скажи команду, відпусти.' : (voice.wait ? '🟡 Запускається…' : 'Керуй ПК голосом: «відкрий ютуб», «гучніше», «напиши …»')}</div>`
+    + (voice.running ? '<button type="button" role="menuitem" data-v="stop">⏹ Вимкнути Голос</button>' : '<button type="button" role="menuitem" data-v="start">🎙 Увімкнути Голос</button>')
+    + '<button type="button" role="menuitem" data-v="cmds">✏️ Змінити команди</button>'
+    + `<button type="button" role="menuitem" data-v="auto">${auto ? '☑' : '☐'} Вмикати разом з хабом</button>`;
+  menuHost(btn).appendChild(m);
+  const r = btn.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1;
+  m.style.top = ((r.bottom + 6) / z) + 'px'; m.style.left = (Math.max(8, Math.min(r.left, innerWidth - m.getBoundingClientRect().width - 8)) / z) + 'px';
+  m.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; m.remove(); const v = b.dataset.v;
+    if (v === 'start') voiceStart(); else if (v === 'stop') voiceStop();
+    else if (v === 'cmds') { if (APP) inv('voice_commands').catch((err) => setState(String(err), true)); }
+    else if (v === 'auto') { D.settings.voiceAuto = !auto; save(); if (D.settings.voiceAuto && !voice.running) voiceStart(); } };
+  setTimeout(() => { const off = (e) => { if (!m.contains(e.target) && e.target !== btn) { m.remove(); document.removeEventListener('mousedown', off, true); } }; document.addEventListener('mousedown', off, true); }, 0);
+  m.querySelector('button').focus();
+};
+voicePoll(); setTimeout(async () => { await voicePoll(); if (APP && D.settings.voiceAuto && !voice.running && voice.installed) voiceStart(); }, 4000);
+setInterval(voicePoll, 10e3);
+
 if (APP) setInterval(checkUpdate, 3 * 3600e3);
 })();
 </script>
