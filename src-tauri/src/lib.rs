@@ -734,6 +734,95 @@ fn stk_close(app: AppHandle, id: String) {
     }
 }
 
+// ---------------------------------------------------------------- Голос (голосове керування, папка voice/ у репо)
+// Файли вшиті в програму; при запуску кладуться в службову папку хаба\voice.
+// Сам Голос — окремий процес Python (faster-whisper), слухає 127.0.0.1:47651 для команди «quit».
+const VOICE_PORT: u16 = 47651;
+const VOICE_PY: &str = include_str!("../../voice/voice.py");
+const VOICE_REQ: &str = include_str!("../../voice/requirements.txt");
+const VOICE_CMDS: &str = include_str!("../../voice/commands.json");
+const VOICE_README: &str = include_str!("../../voice/README.md");
+const VOICE_START: &str = include_str!("../../voice/Запустити голос.cmd");
+
+fn voice_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app_dir(app)?.join("voice");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let put = |name: &str, body: &str, keep: bool| -> Result<(), String> {
+        let p = dir.join(name);
+        if keep && p.exists() {
+            return Ok(());
+        }
+        if fs::read_to_string(&p).map(|t| t == body).unwrap_or(false) {
+            return Ok(());
+        }
+        fs::write(&p, body).map_err(|e| e.to_string())
+    };
+    put("voice.py", VOICE_PY, false)?;
+    put("requirements.txt", VOICE_REQ, false)?;
+    put("README.md", VOICE_README, false)?;
+    put("start.cmd", VOICE_START, false)?;
+    // свої команди користувача не перезаписуємо
+    put("commands.json", VOICE_CMDS, true)?;
+    Ok(dir)
+}
+
+fn voice_running() -> bool {
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], VOICE_PORT));
+    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(250)).is_ok()
+}
+
+#[tauri::command]
+fn voice_status(app: AppHandle) -> serde_json::Value {
+    let installed = app_dir(&app).map(|d| d.join("voice").join(".venv").join("Scripts").join("pythonw.exe").exists()).unwrap_or(false);
+    serde_json::json!({ "running": voice_running(), "installed": installed })
+}
+
+/// Запускає Голос. Повертає "running", "started" або "installing" (перший раз — видно вікно встановлення).
+#[tauri::command]
+fn voice_start(app: AppHandle) -> Result<String, String> {
+    if voice_running() {
+        return Ok("running".into());
+    }
+    let dir = voice_dir(&app)?;
+    let pyw = dir.join(".venv").join("Scripts").join("pythonw.exe");
+    let mut cmd;
+    let state;
+    if pyw.exists() {
+        cmd = std::process::Command::new(&pyw);
+        cmd.arg(dir.join("voice.py"));
+        state = "started";
+    } else {
+        cmd = std::process::Command::new("cmd");
+        cmd.arg("/c").arg(dir.join("start.cmd"));
+        state = "installing";
+    }
+    cmd.current_dir(&dir);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+        const DETACHED_PROCESS: u32 = 0x0000_0008;
+        cmd.creation_flags(if state == "installing" { CREATE_NEW_CONSOLE } else { DETACHED_PROCESS });
+    }
+    cmd.spawn().map_err(|e| e.to_string())?;
+    Ok(state.into())
+}
+
+#[tauri::command]
+fn voice_stop() -> Result<(), String> {
+    use std::io::Write;
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], VOICE_PORT));
+    let mut s = std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(500)).map_err(|_| "Голос уже вимкнено".to_string())?;
+    s.write_all(b"quit").map_err(|e| e.to_string())
+}
+
+/// Відкриває commands.json (свої фрази, програми, сайти).
+#[tauri::command]
+fn voice_commands(app: AppHandle) -> Result<(), String> {
+    let p = voice_dir(&app)?.join("commands.json");
+    app.opener().open_path(p.to_string_lossy().to_string(), None::<&str>).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -789,7 +878,7 @@ pub fn run() {
                 let _ = w.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, notify, usage_get, usage_enable, usage_clear, read_image, stk_float, stk_close])
+        .invoke_handler(tauri::generate_handler![load_data, save_data, data_folder, fetch_ics, check_update, install_update, app_version, choose_data_folder, reset_data_folder, open_data_folder, pick_path, open_local, desktop_items, google_login, google_status, google_logout, google_api, pomo_alarm, notify, usage_get, usage_enable, usage_clear, read_image, stk_float, stk_close, voice_status, voice_start, voice_stop, voice_commands])
         .run(tauri::generate_context!())
         .expect("error while running hub");
 }

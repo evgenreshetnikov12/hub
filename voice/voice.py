@@ -598,6 +598,25 @@ def main():
     except OSError:
         return
     ui = UI()
+    guard.listen(4)
+
+    def control():
+        # Hub вимикає Голос, надсилаючи сюди «quit»
+        while True:
+            try:
+                conn, _ = guard.accept()
+                with conn:
+                    conn.settimeout(1)
+                    try:
+                        data = conn.recv(16)
+                    except OSError:
+                        data = b""
+                    if data.strip() == b"quit":
+                        ui.quit()
+            except OSError:
+                time.sleep(0.5)
+
+    threading.Thread(target=control, daemon=True).start()
     ui.start_tray()
     assistant = Assistant(ui)
     assistant.start()
