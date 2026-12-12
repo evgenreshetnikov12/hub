@@ -2,6 +2,8 @@ name: Release Windows app
 on:
   push:
     branches: [main]
+    # голосовий помічник (папка voice/) не потребує перезбирання Hub
+    paths-ignore: ['voice/**']
   workflow_dispatch: {}
 permissions:
   contents: write
