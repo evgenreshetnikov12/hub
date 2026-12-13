@@ -139,7 +139,16 @@ def interpret(raw, cfg):
     if m:
         return "type", m.group(2).strip()
 
-    # 6. «відкрий ютуб / телеграм / що завгодно з меню Пуск»
+    # 6. Hub: «запиши ...» -> стікер, «додай задачу ...» -> задача у відкриту сферу
+    m = re.match(r"^\s*(додай задачу|нова задача|задача)[\s,:]+(.+)$", raw_clean, re.I)
+    if m:
+        return "hub_task", m.group(2).strip()
+    m = re.match(r"^\s*(запиши|запам['’ʼ]ятай|нотатка|стікер)[\s,:]+(ідею|думку)?[\s,:]*(.+)$", raw_clean, re.I)
+    if m:
+        body = m.group(3).strip()
+        return "hub_sticker", ("Ідея: " + body) if (m.group(2) or "").lower() == "ідею" else body[:1].upper() + body[1:]
+
+    # 7. «відкрий ютуб / телеграм / що завгодно з меню Пуск»
     rest = strip_prefix(text, OPEN_VERBS)
     if rest:
         targets = {norm(k): ("site", v) for k, v in cfg["sites"].items()}
@@ -150,7 +159,7 @@ def interpret(raw, cfg):
             return ("url" if kind == "site" else "open"), value
         return "open_any", rest
 
-    # 7. Сказали лише назву сайту/програми без «відкрий»
+    # 8. Сказали лише назву сайту/програми без «відкрий»
     targets = {norm(k): ("site", v) for k, v in cfg["sites"].items()}
     targets.update({norm(k): ("app", v) for k, v in cfg["apps"].items()})
     key = best_match(text, targets, 0.85)
@@ -218,6 +227,27 @@ def open_target(value):
             return False
     # шлях не знайдено: пробуємо ярлик з такою ж назвою (Hub.exe -> «Hub»)
     return open_by_shortcut_name(Path(value).stem) if Path(value).stem else False
+
+
+HUB_PORT = 47652
+
+
+def hub_context():
+    """Сфери тощо — Hub кладе hub-context.json поруч, коли Голос запущено з Hub."""
+    try:
+        with open(HERE / "hub-context.json", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def hub_send(payload):
+    try:
+        with socket.create_connection(("127.0.0.1", HUB_PORT), timeout=1.5) as s:
+            s.sendall((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
+        return True
+    except OSError:
+        return False
 
 
 def press(key, times=1):
@@ -288,6 +318,12 @@ def run(action, param, ui):
     if action == "type":
         keyboard.write(param, delay=0.005)
         return None
+    if action in ("hub_task", "hub_note", "hub_sticker"):
+        text, sphere, today = (param, "", False) if isinstance(param, str) else param
+        kind = action[4:]
+        if not hub_send({"kind": kind, "text": text, "sphere": sphere or "", "today": bool(today)}):
+            return "Hub не запущено, не можу додати"
+        return {"task": "Задачу додано в Hub", "note": "Нотатку додано в Hub", "sticker": "Стікер додано в Hub"}[kind]
     if action == "quit":
         ui.quit()
         return None
@@ -298,6 +334,35 @@ def run(action, param, ui):
         webbrowser.open(action[4:])
         return None
     return f"Невідома дія: {action}"
+
+
+KEYS_OK = re.compile(r"^[a-z0-9]+( ?\+ ?[a-z0-9]+)*$")
+
+
+def run_ai_action(a, cfg, ui):
+    do, arg = a.get("do"), str(a.get("arg") or "").strip()
+    if do == "answer":
+        return None
+    if do == "open":
+        parsed = interpret("відкрий " + arg, cfg) if arg else None
+        if not parsed or parsed[0] not in ("url", "open", "open_any"):
+            parsed = ("open_any", arg)
+        return run(parsed[0], parsed[1], ui)
+    if do == "search":
+        return run("url", "https://www.google.com/search?q=" + quote_plus(arg), ui)
+    if do == "youtube":
+        return run("url", "https://www.youtube.com/results?search_query=" + quote_plus(arg), ui)
+    if do == "type":
+        return run("type", arg, ui) if arg else None
+    if do == "keys":
+        combo = arg.lower().replace("win+", "windows+")
+        return run("keys:" + combo, None, ui) if KEYS_OK.match(combo) else None
+    if do == "volume_set":
+        n = parse_number(arg)
+        return run("volume_set", max(0, min(100, n)), ui) if n is not None else None
+    if do in ("hub_task", "hub_note", "hub_sticker"):
+        return run(do, (arg, a.get("sphere") or "", a.get("today", False)), ui) if arg else None
+    return run(do, None, ui)
 
 
 # ---------------------------------------------------------------- Whisper
@@ -458,9 +523,14 @@ class UI:
         def open_log(icon, item):
             os.startfile(LOG_PATH)
 
+        def install_ai(icon, item):
+            subprocess.Popen(["cmd", "/c", str(HERE / "ai-setup.cmd")], cwd=str(HERE),
+                             creationflags=0x00000010)  # нове вікно консолі
+
         menu = pystray.Menu(
             pystray.MenuItem("Змінити команди", open_commands),
             pystray.MenuItem("Оновити команди", reload_commands),
+            pystray.MenuItem("Встановити ШІ", install_ai),
             pystray.MenuItem("Журнал", open_log),
             pystray.MenuItem("Вийти", lambda icon, item: self.quit()),
         )
@@ -481,15 +551,27 @@ class Assistant:
         self.frames = []
         self.recording = False
         self.lock = threading.Lock()
+        self.brain = None
         ui.on_reload = self.reload
 
     def reload(self):
         try:
             self.cfg = load_config()
             self.prompt = make_prompt(self.cfg)
-            self.ui.show("Команди оновлено")
+            note = self._prepare_brain()
+            self.ui.show("Команди оновлено" + (f"\n{note}" if note else ""))
         except Exception as e:
             self.ui.show(f"Помилка в commands.json: {e}", "#8b1e24", 6)
+
+    def _prepare_brain(self):
+        try:
+            import brain
+            self.brain = brain.Brain(self.cfg["settings"], log)
+            return self.brain.prepare()
+        except Exception as e:
+            log.exception("brain")
+            self.brain = None
+            return f"ШІ недоступний: {e}"
 
     def beep(self, freq, ms):
         if self.cfg["settings"].get("beep", True) and sys.platform == "win32":
@@ -514,8 +596,11 @@ class Assistant:
             return
         self.prompt = make_prompt(self.cfg)
         hotkey = self.cfg["settings"].get("hotkey", "right ctrl")
+        ai_note = self._prepare_brain()
+        ai_desc = f"\nШІ: {self.brain.model}" if self.brain and self.brain.ready else ""
         self.ui.set_state("idle")
-        self.ui.show(f"Голос готовий. Затисни «{hotkey}» і говори\nМодель: {desc}", "#1d6b45", 4)
+        self.ui.show(f"Голос готовий. Затисни «{hotkey}» і говори\nМодель: {desc}{ai_desc}"
+                     + (f"\n{ai_note}" if ai_note else ""), "#1d6b45", 5 if not ai_note else 8)
 
         def callback(indata, frames, t, status):
             if self.recording:
@@ -576,7 +661,12 @@ class Assistant:
 
         parsed = interpret(text, self.cfg)
         if not parsed:
-            self.ui.show(f"Не зрозумів: «{text}»", "#5a4a1a", 3)
+            if self.brain and self.brain.enabled and not self.brain.ready:
+                self.brain.prepare()  # раптом ШІ щойно встановили
+            if self.brain and self.brain.ready:
+                self._think(text)
+            else:
+                self.ui.show(f"Не зрозумів: «{text}»", "#5a4a1a", 3)
             return
         action, param = parsed
         log.info("Action: %s %s", action, param)
@@ -588,6 +678,36 @@ class Assistant:
             return
         shown = f"✔ {text}" if self.cfg["settings"].get("show_text", True) else "✔"
         self.ui.show(shown + (f"\n{note}" if note else ""), "#1d6b45", 3 if not note else 5)
+
+
+def _think_impl(self, text):
+    self.ui.set_state("think")
+    self.ui.show(f"🧠 Думаю… «{text}»", "#2d3a5c", hide_after=0)
+    try:
+        fixed, actions, say = self.brain.think(text, self.cfg, hub_context())
+    except Exception as e:
+        log.exception("brain think")
+        self.ui.show(f"ШІ не відповів: {e}", "#8b1e24", 4)
+        return
+    notes = []
+    for a in actions:
+        try:
+            n = run_ai_action(a, self.cfg, self.ui)
+            if n:
+                notes.append(n)
+        except Exception as e:
+            log.exception("ai action")
+            notes.append(f"Помилка: {e}")
+        time.sleep(0.15)
+    lines = [f"✔ {fixed}"] if self.cfg["settings"].get("show_text", True) else []
+    if say:
+        lines.append(say)
+    lines += [n for n in notes if n and n not in say]
+    color = "#1d6b45" if actions else "#5a4a1a"
+    self.ui.show("\n".join(lines) or "✔", color, min(12, 4 + len(say) / 20))
+
+
+Assistant._think = _think_impl
 
 
 def main():

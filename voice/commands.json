@@ -7,6 +7,12 @@
     "_device": "auto = відеокарта, якщо є. cpu = тільки процесор (якщо з відеокартою щось не працює)",
     "device": "auto",
     "language": "uk",
+    "_ai": "ШІ для фраз, яких немає в списку (Ollama, локально). enabled: false = вимкнути. keep_loaded_minutes = скільки хвилин тримати модель у пам'яті після останньої команди",
+    "ai": {
+      "enabled": true,
+      "model": "hf.co/INSAIT-Institute/MamayLM-Gemma-3-4B-IT-v1.0-GGUF",
+      "keep_loaded_minutes": 10
+    },
     "beep": true,
     "show_text": true
   },
