@@ -45,9 +45,30 @@ const CSS = `
 #cv .card.droptarget{outline:2px dashed var(--cvA);outline-offset:3px}
 #cv [contenteditable]{outline:none;user-select:text;cursor:text;word-wrap:break-word;white-space:pre-wrap}
 #cv [contenteditable]:empty:before{content:attr(data-ph);color:#b2b5bb;pointer-events:none}
-#cv .txt{padding:12px 14px;font-size:14px;line-height:1.5;min-height:44px}
+#cv .txt{padding:12px 14px;font-size:var(--fs,14px);line-height:1.5;min-height:44px;color:var(--tc,inherit);font-weight:var(--fw,inherit);text-align:var(--ta,left)}
+#cv .t-snip .txt{padding:6px 10px;font-size:var(--fs,13px);min-height:0;line-height:1.4}
+#cv .t-snip{min-height:0;width:max-content;max-width:340px}
+#cv .cv-mk{background:rgba(226,104,60,.16);border-bottom:2px solid rgba(226,104,60,.55);border-radius:3px}
+#cv .t-group{--cc:transparent;box-shadow:none;pointer-events:none;border:1.5px dashed var(--gc,#9aa6cf);background:var(--gb,rgba(91,124,250,.05));border-radius:12px}
+#cv .t-group>*{pointer-events:auto}
+#cv .t-group .ghd{position:absolute;left:10px;top:-13px;display:flex;align-items:center;gap:6px;background:#f3f1ec;padding:2px 8px;border-radius:8px;cursor:grab;max-width:calc(100% - 20px)}
+#cv .t-group .ghd i{width:9px;height:9px;border-radius:3px;background:var(--gc,#9aa6cf);flex:none}
+#cv .t-group .gt{font-weight:700;font-size:13px;min-height:0;color:#3b3f47;white-space:nowrap;overflow:hidden}
+#cv .t-group .gn{font-size:11px;color:var(--cvMute);white-space:nowrap}
+#cv .t-group.sel{outline:2px solid var(--cvA);outline-offset:2px}
+#cv .t-group.droptarget{outline:2px dashed var(--cvA)}
+#cv .cv-sw{border:1px solid var(--cvLine);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}
+#cv .cv-sw:hover{background:#f6f4ef}
+#cv .cv-crumbs .cur[contenteditable]{cursor:text;padding:4px 6px;border-radius:6px;color:#23262b;font-weight:700;white-space:nowrap}
+#cv .cv-crumbs .cur[contenteditable]:hover{background:#f6f4ef}
+#cv .cv-menu .row{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 8px;align-items:center}
+#cv .cv-menu .row .sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.12);cursor:pointer;display:block}
+#cv .cv-menu .row .sw.on{outline:2px solid var(--cvA);outline-offset:1px}
+#cv .cv-menu .row button{padding:4px 9px;border:1px solid var(--cvLine);border-radius:7px;font-size:12px}
+#cv .cv-menu .row button.on{background:#26282d;color:#fff;border-color:#26282d}
+#cv .cv-menu hr{border:0;border-top:1px solid var(--cvLine);margin:4px 0}
 #cv .t-heading{--cc:transparent;box-shadow:none}
-#cv .t-heading .txt{font-size:28px;font-weight:700;line-height:1.2;padding:4px 6px;min-height:0}
+#cv .t-heading .txt{font-size:var(--fs,28px);font-weight:var(--fw,700);line-height:1.2;padding:4px 6px;min-height:0}
 #cv .t-heading.sel{outline-style:dashed}
 #cv .ttl{font-weight:600;font-size:14px;padding:12px 14px 6px}
 #cv .t-column .card{--cc:#fff}
@@ -149,7 +170,7 @@ const CSS = `
 const HTML = `
 <div class="cv-top">
   <button class="cv-back" data-a="close" title="Повернутися в хаб">← Хаб</button>
-  <div class="cv-crumbs"></div><span class="cv-sphchip" hidden></span>
+  <div class="cv-crumbs"></div><button class="cv-sw" data-a="switch" title="Перемкнути полотно, створити нове або змінити його місце">Полотна ▾</button><span class="cv-sphchip" hidden></span>
   <div class="cv-flex"></div>
   <div class="cv-zoom"><button data-a="zout" title="Зменшити">−</button><span class="cv-zv" data-a="fit" title="Показати все">100%</span><button data-a="zin" title="Збільшити">+</button></div>
   <button class="cv-tb" data-a="fit">Показати все</button>
@@ -189,6 +210,11 @@ const HTML = `
     <li>Потягни <b>крапку</b> з правого краю картки на іншу — буде стрілка. Інструмент <b>«Лінія»</b> — вільна стрілка: тягни її кінці, кинь кінець на картку — прив'яжеться.</li>
     <li>У <b>таблиці</b>: <kbd>Tab</kbd> — наступна клітинка, <kbd>Enter</kbd> — нижче.</li>
     <li>Фото: перетягни з Провідника або встав <kbd>Ctrl+V</kbd>.</li>
+    <li>Виділи текст у картці й <b>потягни виділене</b> на полотно — з'явиться блок з цим текстом і лінія від нього.</li>
+    <li>Виділи кілька карток → <b>«Згрупувати»</b> (<kbd>Ctrl+G</kbd>). Групи можна класти в групи; тягни групу за назву.</li>
+    <li>Виділи лінію чи текстову картку → <b>«Вигляд»</b>: колір, товщина, стиль, розмір тексту.</li>
+    <li><b>«Полотна ▾»</b> угорі — перемкнутися на інше полотно, створити нове, задати місце (загальне чи сфера).</li>
+    <li>Дошка: клік — виділити й перейменувати, <b>подвійний клік</b> — відкрити.</li>
     <li>Виділи дошку → «Прив'язати до сфери», і вона відкриватиметься зі сфери.</li>
     <li><kbd>Delete</kbd> видалити, <kbd>Ctrl+D</kbd> дублювати, <kbd>Ctrl+Z</kbd> скасувати.</li>
   </ul>
@@ -229,7 +255,7 @@ function heal() {
     if (b.id === 'root') return;
     const linked = spheres().some((s) => s.board === b.id);
     if (b.parent && !c.boards[b.parent]) b.parent = null;
-    if (!b.parent && !linked) {
+    if (!b.parent && !linked && !b.top) {
       b.parent = 'root';
       if (!r.items.some((i) => i.type === 'board' && i.board === b.id)) r.items.push({ id: uid(), type: 'board', x: 40 + (r.items.length % 5) * 30, y: 40 + (r.items.length % 5) * 30, w: 170, board: b.id, color: BOARDC[0] });
     }
@@ -267,7 +293,7 @@ function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.cl
 const cleanRich = (html) => { const t = document.createElement('template'); t.innerHTML = html; t.content.querySelectorAll('script,style,iframe,object,embed,img').forEach((n) => n.remove()); t.content.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || a.name === 'style' || a.name === 'href' || a.name === 'src') n.removeAttribute(a.name); })); return t.innerHTML; };
 let editSnapped = false;
 function ed(cls, obj, key, ph, rich, onEnter) {
-  const e = h('div', cls); e.contentEditable = 'true'; e.spellcheck = false; e.dataset.ph = ph;
+  const e = h('div', cls); e.contentEditable = 'true'; e.spellcheck = false; e.dataset.ph = ph; if (rich) e.dataset.rich = '1';
   if (rich) e.innerHTML = cleanRich(obj[key] || ''); else e.textContent = obj[key] || '';
   e.addEventListener('focus', () => { editSnapped = false; });
   e.addEventListener('input', () => {
@@ -297,7 +323,9 @@ function plural(n, a, b, c) { const m = n % 10, k = n % 100; if (m === 1 && k !=
 function render() {
   if (!isOpen) return;
   layer.innerHTML = '';
-  B().items.filter((i) => !i.col).forEach((i) => layer.append(renderItem(i)));
+  const top = B().items.filter((i) => !i.col);
+  top.filter((i) => i.type === 'group').sort((a, b) => gDepth(a) - gDepth(b)).forEach((i) => layer.append(renderItem(i)));
+  top.filter((i) => i.type !== 'group').forEach((i) => layer.append(renderItem(i)));
   applyView(); renderCrumbs(); updateSelbar();
   requestAnimationFrame(drawWires);
 }
@@ -308,9 +336,18 @@ function renderItem(it) {
   if (it.w) el.style.width = it.w + 'px';
   if (it.color && it.type !== 'board') el.dataset.c = it.color;
   if (sel.has(it.id)) el.classList.add('sel');
+  if (it.fs) el.style.setProperty('--fs', it.fs + 'px'); if (it.tc) el.style.setProperty('--tc', it.tc); if (it.fw) el.style.setProperty('--fw', it.fw); if (it.ta) el.style.setProperty('--ta', it.ta);
   const focusRow = (i) => focusEnd(cardEl(it.id) && cardEl(it.id).querySelector(`[data-ti="${i}"]`));
   switch (it.type) {
     case 'note': el.append(ed('txt', it, 'text', 'Напиши щось…', true)); break;
+    case 'snip': el.append(ed('txt', it, 'text', 'Текст', true)); break;
+    case 'group': {
+      el.style.height = (it.h || 200) + 'px';
+      if (it.gc) { el.style.setProperty('--gc', it.gc); el.style.setProperty('--gb', it.gc + '12'); }
+      const hd = h('div', 'ghd'); hd.append(h('i'), ed('gt', it, 'title', 'Група', false));
+      const n = B().items.filter((x) => x.grp === it.id).length; hd.append(h('span', 'gn', n ? String(n) : ''));
+      el.append(hd); break;
+    }
     case 'heading': el.append(ed('txt', it, 'text', 'Заголовок', false)); break;
     case 'todo': {
       el.append(ed('ttl', it, 'title', 'Список справ', false, () => { snap(); it.todos.unshift({ t: '', d: false }); render(); save(); focusRow(0); }));
@@ -432,7 +469,7 @@ function renderItem(it) {
     case 'board': {
       const b = C().boards[it.board] || { name: '?', items: [] };
       const ic = h('div', 'bicon'); ic.style.setProperty('--bc', it.color || '#5b7cfa'); for (let i = 0; i < 4; i++) ic.append(h('i'));
-      ic.title = 'Відкрити дошку'; ic.addEventListener('click', () => openBoard(it.board));
+      ic.title = 'Двічі клацни, щоб відкрити';
       el.append(ic, ed('bn', b, 'name', 'Назва дошки', false));
       const n = b.items.filter((x) => !x.col).length; el.append(h('div', 'bm', n ? `${n} ${plural(n, 'картка', 'картки', 'карток')}` : 'порожня'));
       const sp = sphereOf(it.board);
@@ -445,13 +482,128 @@ function renderItem(it) {
   if (!it.col && it.type !== 'board') el.append(h('div', 'rs'));
   return el;
 }
+/* ---------- групи ---------- */
+function gDepth(g) { let d = 0, c = g, seen = new Set(); while (c && c.grp && !seen.has(c.id)) { seen.add(c.id); c = find(c.grp); d++; } return d; }
+function descendants(gid) { const out = new Set(), walk = (id) => B().items.forEach((i) => { if (i.grp === id && !out.has(i.id)) { out.add(i.id); if (i.type === 'group') walk(i.id); } }); walk(gid); return out; }
+function itemRect(it) { if (it.type === 'group') return { x: it.x, y: it.y, w: it.w, h: it.h || 200 }; const el = cardEl(it.id); return el ? elRect(el) : { x: it.x, y: it.y, w: it.w || 200, h: 80 }; }
+function growGroup(g, r) {
+  const pad = 20, head = 26; let ch = false;
+  if (r.x - pad < g.x) { g.w += g.x - (r.x - pad); g.x = r.x - pad; ch = true; }
+  if (r.y - head < g.y) { g.h = (g.h || 200) + g.y - (r.y - head); g.y = r.y - head; ch = true; }
+  if (r.x + r.w + pad > g.x + g.w) { g.w = r.x + r.w + pad - g.x; ch = true; }
+  if (r.y + r.h + pad > g.y + (g.h || 200)) { g.h = r.y + r.h + pad - g.y; ch = true; }
+  if (ch && g.grp) { const p = find(g.grp); if (p) growGroup(p, { x: g.x, y: g.y, w: g.w, h: g.h }); }
+}
+function groupSel() {
+  const items = [...sel].map(find).filter((i) => i && !i.col); if (!items.length) return;
+  snap();
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  items.forEach((i) => { const r = itemRect(i); a = Math.min(a, r.x); b = Math.min(b, r.y); c = Math.max(c, r.x + r.w); d = Math.max(d, r.y + r.h); });
+  const par = items.every((i) => i.grp && i.grp === items[0].grp) ? items[0].grp : null;
+  const g = { id: uid(), type: 'group', x: Math.round(a - 24), y: Math.round(b - 36), w: Math.round(c - a + 48), h: Math.round(d - b + 60), title: '', grp: par || undefined };
+  if (!par) delete g.grp;
+  const firstIdx = Math.min(...items.map((i) => B().items.indexOf(i)));
+  B().items.splice(firstIdx, 0, g);
+  items.forEach((i) => { i.grp = g.id; });
+  if (par) { const p = find(par); if (p) growGroup(p, g); }
+  sel = new Set([g.id]); render(); save();
+  const t = cardEl(g.id) && cardEl(g.id).querySelector('.gt'); if (t) focusEnd(t);
+}
+function ungroup(g) {
+  snap(); B().items.forEach((i) => { if (i.grp === g.id) { if (g.grp) i.grp = g.grp; else delete i.grp; } });
+  B().items = B().items.filter((i) => i !== g); sel.clear(); render(); save();
+}
+// після перетягування: картка потрапляє в найглибшу групу, над якою її відпустили
+function regroup(moved) {
+  const ids = new Set(moved.map((i) => i.id));
+  const groups = B().items.filter((g) => g.type === 'group' && !ids.has(g.id));
+  moved.forEach((it) => {
+    if (it.col || (it.grp && ids.has(it.grp))) return;
+    const r = itemRect(it), cx = r.x + r.w / 2, cy = r.y + Math.min(r.h / 2, 30);
+    let best = null; groups.forEach((g) => { if (cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + (g.h || 200) && (!best || gDepth(g) > gDepth(best))) best = g; });
+    if (best) { it.grp = best.id; growGroup(best, r); } else delete it.grp;
+  });
+}
+/* ---------- вигляд ліній і тексту ---------- */
+const PAL = ['#23262b', '#8d929b', '#e2683c', '#e5484d', '#f2b33d', '#2fa36b', '#2f5bd3', '#6b5bd6', '#c2489a'];
+function markerFor(color) {
+  const id = 'cvM' + color.replace(/[^0-9a-z]/gi, '');
+  if (!root.querySelector('#' + id)) {
+    const ns = 'http://www.w3.org/2000/svg', m = document.createElementNS(ns, 'marker');
+    [['id', id], ['viewBox', '0 0 10 10'], ['refX', '8'], ['refY', '5'], ['markerWidth', '7'], ['markerHeight', '7'], ['orient', 'auto-start-reverse']].forEach(([k, v]) => m.setAttribute(k, v));
+    const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M0 0 10 5 0 10z'); pth.setAttribute('fill', color); m.append(pth);
+    root.querySelector('.cv-wires defs').append(m);
+  }
+  return 'url(#' + id + ')';
+}
+function menuAt(btn) { closeMenu(); const m = h('div', 'cv-menu'); const r = btn.getBoundingClientRect(), rr = root.getBoundingClientRect(); m.style.left = (r.left - rr.left) + 'px'; m.style.top = (r.bottom - rr.top + 6) + 'px'; root.append(m); return m; }
+function rowOf(m, label) { if (label) m.append(h('div', 'mh', label)); const r = h('div', 'row'); m.append(r); return r; }
+function swatches(row, cur, onPick, withDefault) {
+  if (withDefault) { const d = h('span', 'sw' + (!cur ? ' on' : '')); d.title = 'Як було'; d.style.background = 'linear-gradient(135deg,#fff 45%,#e5484d 45% 55%,#fff 55%)'; d.onclick = () => onPick(''); row.append(d); }
+  PAL.forEach((c) => { const s2 = h('span', 'sw' + (cur === c ? ' on' : '')); s2.style.background = c; s2.onclick = () => onPick(c); row.append(s2); });
+}
+function opts(row, list, cur, onPick) { list.forEach(([v, lbl]) => { const b = h('button', cur === v ? 'on' : '', lbl); b.onclick = () => onPick(v); row.append(b); }); }
+function lineMenu(btn, L) {
+  const m = menuAt(btn), redo = () => { drawWires(); save(); lineMenu(btn, L); };
+  swatches(rowOf(m, 'Колір лінії'), L.color || '', (c) => { snap(); if (c) L.color = c; else delete L.color; redo(); }, true);
+  opts(rowOf(m, 'Товщина'), [[1, 'Тонка'], [2, 'Звичайна'], [3, 'Товста'], [5, 'Дуже товста']], L.lw || 2, (v) => { snap(); L.lw = v; redo(); });
+  const st = L.st || (L.dash ? 'dash' : 'solid');
+  opts(rowOf(m, 'Стиль'), [['solid', 'Суцільна'], ['dash', 'Пунктир'], ['dot', 'Крапки']], st, (v) => { snap(); L.st = v; L.dash = v === 'dash'; redo(); });
+  const hd = L.head === false ? 'none' : L.head2 ? 'both' : 'end';
+  opts(rowOf(m, 'Стрілки'), [['none', 'Без'], ['end', 'На кінці'], ['both', 'З двох боків']], hd, (v) => { snap(); L.head = v !== 'none'; L.head2 = v === 'both'; redo(); });
+  opts(rowOf(m, 'Форма'), [[false, 'Пряма'], [true, 'Вигнута']], !!L.curve, (v) => { snap(); L.curve = v; redo(); });
+}
+function textMenu(btn, items) {
+  const m = menuAt(btn), f = items[0], redo = () => { render(); save(); textMenu(q('.cv-selbar [data-tm]') || btn, items); };
+  const set = (k, v) => { snap(); items.forEach((i) => { if (v === '' || v == null) delete i[k]; else i[k] = v; }); redo(); };
+  opts(rowOf(m, 'Розмір тексту'), [[12, 'S'], [14, 'M'], [18, 'L'], [24, 'XL'], [32, 'XXL']], f.fs || (f.type === 'heading' ? 32 : 14), (v) => set('fs', v));
+  swatches(rowOf(m, 'Колір тексту'), f.tc || '', (c) => set('tc', c), true);
+  opts(rowOf(m, 'Накреслення'), [['', 'Звичайний'], ['700', 'Жирний']], f.fw || '', (v) => set('fw', v));
+  opts(rowOf(m, 'Вирівнювання'), [['', 'Зліва'], ['center', 'По центру'], ['right', 'Справа']], f.ta || '', (v) => set('ta', v));
+}
+function groupMenu(btn, g) {
+  const m = menuAt(btn);
+  swatches(rowOf(m, 'Колір групи'), g.gc || '', (c) => { snap(); if (c) g.gc = c; else delete g.gc; render(); save(); groupMenu(q('.cv-selbar [data-gm]') || btn, g); }, true);
+}
+/* ---------- перемикач полотен ---------- */
+const topOf = (b) => { const seen = new Set(); while (b && b.parent && C().boards[b.parent] && !seen.has(b.id)) { seen.add(b.id); b = C().boards[b.parent]; } return b; };
+const isTop = (b) => b.id === 'root' || (!b.parent && (b.top || sphereOf(b.id)));
+const placeOf = (b) => (b.id === 'root' ? null : b.place !== undefined ? b.place : (sphereOf(b.id) ? sphereOf(b.id).id : null));
+function setPlace(b, sid) {
+  snap();
+  spheres().forEach((s) => { if (s.board === b.id && s.id !== sid) { const alt = Object.values(C().boards).find((x) => x !== b && isTop(x) && x.place === s.id); s.board = alt ? alt.id : null; } });
+  b.top = true; b.parent = null; b.place = sid || null;
+  if (sid) { const s = spheres().find((x) => x.id === sid); if (s && !s.board) s.board = b.id; }
+  render(); save(); H.changed && H.changed();
+}
+function canvasMenu(btn) {
+  const m = menuAt(btn); m.style.maxHeight = '70vh'; m.style.overflow = 'auto';
+  const tops = Object.values(C().boards).filter(isTop), curTop = topOf(B());
+  const item = (b) => { const x = h('button', b === curTop ? 'on' : '', (b.name || 'Без назви') + (b.id === 'root' ? '' : '')); x.onclick = () => { closeMenu(); openBoard(b.id); }; m.append(x); };
+  m.append(h('div', 'mh', 'Загальне')); tops.filter((b) => !placeOf(b)).forEach(item);
+  spheres().forEach((s) => { const list = tops.filter((b) => placeOf(b) === s.id); if (!list.length) return; const hh = h('div', 'mh'); hh.textContent = s.name; m.append(hh); list.forEach(item); });
+  m.append(h('hr'));
+  const nw = h('button', '', '+ Нове полотно'); nw.onclick = () => {
+    closeMenu(); snap(); const b = newBoard('', null); b.top = true; b.place = placeOf(curTop) || null; C().boards[b.id] = b;
+    if (b.place) { const s = spheres().find((x) => x.id === b.place); if (s && !s.board) s.board = b.id; }
+    openBoard(b.id); save(); const c = q('.cv-crumbs .cur'); if (c) focusEnd(c); toast('Назви полотно прямо в рядку вгорі');
+  }; m.append(nw);
+  if (curTop.id !== 'root') {
+    m.append(h('div', 'mh', 'Місце цього полотна'));
+    const r = h('div', 'row'); m.append(r);
+    opts(r, [[null, 'Загальне'], ...spheres().map((s) => [s.id, s.name])], placeOf(curTop), (v) => { setPlace(curTop, v); closeMenu(); toast(v ? 'Полотно тепер у сфері «' + spheres().find((s) => s.id === v).name + '»' : 'Полотно тепер у загальних'); });
+    const del = h('button', '', 'Видалити це полотно'); del.style.color = '#c43d2b';
+    del.onclick = () => { if (!confirm('Видалити полотно «' + (curTop.name || 'Без назви') + '» разом з усім вмістом?')) return; closeMenu(); snap(); delBoardDeep(curTop.id); curId = 'root'; sel.clear(); render(); save(); H.changed && H.changed(); };
+    m.append(del);
+  }
+}
 function renderCrumbs() {
-  const c = q('.cv-crumbs'); c.innerHTML = ''; const path = []; let b = B(); const seen = new Set();
+  const c = q('.cv-crumbs'); if (c.contains(document.activeElement)) return; c.innerHTML = ''; const path = []; let b = B(); const seen = new Set();
   while (b && !seen.has(b.id)) { seen.add(b.id); path.unshift(b); b = b.parent ? C().boards[b.parent] : null; }
   path.forEach((b, i) => {
     if (i) c.append(h('span', '', '›'));
-    const a = h('a', i === path.length - 1 ? 'cur' : '', b.name || 'Без назви');
-    if (i < path.length - 1) a.onclick = () => openBoard(b.id);
+    if (i === path.length - 1) { c.append(ed('cur', b, 'name', 'Без назви', false)); return; }
+    const a = h('a', '', b.name || 'Без назви'); a.onclick = () => openBoard(b.id);
     c.append(a);
   });
   const chip = q('.cv-sphchip'), sp = path.map((b) => sphereOf(b.id)).filter(Boolean).pop();
@@ -474,7 +626,8 @@ function wirePath(a, b) {
 // кінці лінії: край картки (якщо прив'язана) або вільна точка
 function lineEnds(l) {
   const ea = l.from && cardEl(l.from), eb = l.to && cardEl(l.to);
-  const ra = ea ? elRect(ea) : null, rb = eb ? elRect(eb) : null;
+  const mk = ea && l.mark ? ea.querySelector(`[data-m="${l.mark}"]`) : null;
+  const ra = mk ? elRect(mk) : ea ? elRect(ea) : null, rb = eb ? elRect(eb) : null;
   const ca = ra ? { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 } : l.a, cb = rb ? { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 } : l.b;
   if (!ca || !cb) return null;
   const p = ra ? edgePt(ra, cb.x, cb.y) : ca; let q = rb ? edgePt(rb, ca.x, ca.y) : cb;
@@ -488,10 +641,14 @@ function drawWires() {
   B().links = B().links.filter((l) => (l.from ? find(l.from) : l.a) && (l.to ? find(l.to) : l.b));
   B().links.forEach((l) => {
     const e = lineEnds(l); if (!e) return;
-    const d = `M${e.p.x},${e.p.y} L${e.q.x},${e.q.y}`, on = selLink === l.id;
+    let d = `M${e.p.x},${e.p.y} L${e.q.x},${e.q.y}`; const on = selLink === l.id;
+    if (l.curve) { const mx = (e.p.x + e.q.x) / 2, my = (e.p.y + e.q.y) / 2, nx = -(e.q.y - e.p.y) * 0.25, ny = (e.q.x - e.p.x) * 0.25; d = `M${e.p.x},${e.p.y} Q${mx + nx},${my + ny} ${e.q.x},${e.q.y}`; }
     const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'w' + (on ? ' on' : ''));
-    if (l.dash) p.setAttribute('stroke-dasharray', '7 6');
-    if (l.head !== false) p.setAttribute('marker-end', on ? 'url(#cvAhOn)' : 'url(#cvAh)');
+    const col = on ? '#e2683c' : (l.color || '#8d929b'), lw = l.lw || 2;
+    p.style.stroke = col; p.style.strokeWidth = on ? lw + 0.5 : lw;
+    const st = l.st || (l.dash ? 'dash' : 'solid');
+    if (st === 'dash') p.setAttribute('stroke-dasharray', `${4 + lw * 2} ${3 + lw * 2}`); if (st === 'dot') { p.setAttribute('stroke-dasharray', `0.1 ${lw * 3 + 2}`); p.style.strokeLinecap = 'round'; }
+    if (l.head !== false) p.setAttribute('marker-end', markerFor(col)); if (l.head2) p.setAttribute('marker-start', markerFor(col));
     const hp = document.createElementNS(ns, 'path'); hp.setAttribute('d', d); hp.setAttribute('class', 'hit'); hp.dataset.link = l.id;
     wg.append(p, hp);
     if (on) ['a', 'b'].forEach((end) => { const pt = end === 'a' ? e.p : e.q; const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('r', 6 / V().z); c.setAttribute('class', 'hnd'); c.dataset.link = l.id; c.dataset.end = end; wg.append(c); });
@@ -552,14 +709,20 @@ function updateSelbar() {
   const btn = (t, fn, cls) => { const b = h('button', 'cv-b' + (cls ? ' ' + cls : ''), t); b.onclick = fn; selbar.append(b); return b; };
   if (selLink) {
     const L = B().links.find((l) => l.id === selLink);
-    btn(L && L.dash ? 'Суцільна' : 'Пунктир', () => { snap(); L.dash = !L.dash; drawWires(); updateSelbar(); save(); });
-    btn(L && L.head === false ? 'Зі стрілкою' : 'Без стрілки', () => { snap(); L.head = L.head === false; drawWires(); updateSelbar(); save(); });
+    const vb = btn('Вигляд ▾', () => lineMenu(vb, L));
     btn('Розвернути', () => { snap(); [L.from, L.to] = [L.to, L.from]; [L.a, L.b] = [L.b, L.a]; drawWires(); save(); });
     btn('Видалити лінію', () => { snap(); B().links = B().links.filter((l) => l.id !== selLink); selLink = null; drawWires(); updateSelbar(); save(); }, 'del');
     selbar.style.display = 'flex'; return;
   }
   if (!sel.size) { selbar.style.display = 'none'; return; }
   const items = [...sel].map(find).filter(Boolean);
+  if (items.length === 1 && items[0].type === 'group') {
+    const g = items[0];
+    const gm = btn('Колір ▾', () => groupMenu(gm, g)); gm.dataset.gm = '1';
+    btn('Розгрупувати', () => ungroup(g));
+    btn('Видалити рамку', delSel, 'del');
+    selbar.style.display = 'flex'; return;
+  }
   if (items.every((i) => i.type === 'board')) {
     BOARDC.forEach((c) => { const s = h('span', 'sw'); s.style.background = c; s.onclick = () => { snap(); items.forEach((i) => { i.color = c; }); render(); save(); }; selbar.append(s); });
   } else {
@@ -573,6 +736,8 @@ function updateSelbar() {
   }
   if (items.length === 1 && items[0].type === 'link' && items[0].url) btn('Змінити адресу', () => { snap(); items[0].url = ''; render(); save(); const i = cardEl(items[0].id).querySelector('input'); if (i) i.focus(); });
   if (items.length === 1 && items[0].type === 'table') { const t = items[0]; btn('− рядок', () => { if (t.rows.length > 1) { snap(); t.rows.pop(); render(); save(); } }); btn('− стовпчик', () => { if (t.rows[0].length > 1) { snap(); t.rows.forEach((r) => r.pop()); t.w = Math.max(200, (t.w || 460) - 120); render(); save(); } }); }
+  if (items.every((i) => ['note', 'snip', 'heading'].includes(i.type))) { const tm = btn('Текст ▾', () => textMenu(tm, items)); tm.dataset.tm = '1'; }
+  if (items.filter((i) => !i.col).length > 1) btn('Згрупувати', groupSel);
   btn('Дублювати', duplicate);
   btn('Видалити', delSel, 'del');
   selbar.style.display = 'flex';
@@ -624,11 +789,20 @@ function delSel() {
   const linked = items.filter((i) => i.type === 'board' && sphereOf(i.board));
   if (linked.length && !confirm('Ця дошка прив\'язана до сфери «' + sphereOf(linked[0].board).name + '». Видалити разом з усім вмістом?')) return;
   snap();
+  items.filter((i) => i.type === 'group').forEach((g) => B().items.forEach((i) => { if (i.grp === g.id) { if (g.grp) i.grp = g.grp; else delete i.grp; } }));
   const all = expandIds([...sel]);
+  B().links.filter((l) => l.mark && (all.has(l.to) || all.has(l.from))).forEach((l) => unmark(l.from, l.mark));
   B().items.filter((i) => all.has(i.id) && i.type === 'board').forEach((i) => delBoardDeep(i.board));
   B().items = B().items.filter((i) => !all.has(i.id));
   B().links = B().links.filter((l) => !all.has(l.from) && !all.has(l.to));
   sel.clear(); render(); save(); H.changed && H.changed();
+}
+// прибрати підсвітку фрагмента, з якого витягли текст
+function unmark(itemId, mid) {
+  const it = find(itemId); if (!it || typeof it.text !== 'string' || !it.text.includes(mid)) return;
+  const t = document.createElement('template'); t.innerHTML = it.text;
+  t.content.querySelectorAll(`[data-m="${mid}"]`).forEach((s2) => s2.replaceWith(...s2.childNodes));
+  it.text = t.innerHTML;
 }
 function remapBoard(b) {
   const m = {}; b.items.forEach((i) => { m[i.id] = uid(); });
@@ -641,8 +815,12 @@ function cloneBoardDeep(bid, parent) {
 }
 function duplicate() {
   if (!sel.size) return; snap(); const ns = new Set();
-  [...sel].map(find).filter(Boolean).forEach((it) => {
-    const c = JSON.parse(JSON.stringify(it)); c.id = uid();
+  const base = [...sel].map(find).filter(Boolean), ids = new Set(base.map((i) => i.id));
+  base.filter((i) => i.type === 'group').forEach((g) => descendants(g.id).forEach((d) => ids.add(d)));
+  const idMap = {}; ids.forEach((id) => { idMap[id] = uid(); });
+  [...ids].map(find).filter((i) => i && !base.includes(i) && !i.col).forEach((it) => { const c = JSON.parse(JSON.stringify(it)); c.id = idMap[it.id]; c.x += 24; c.y += 24; if (c.grp && idMap[c.grp]) c.grp = idMap[c.grp]; if (c.type === 'board') c.board = cloneBoardDeep(it.board, curId); B().items.push(c); });
+  base.forEach((it) => {
+    const c = JSON.parse(JSON.stringify(it)); c.id = idMap[it.id] || uid(); if (c.grp && idMap[c.grp]) c.grp = idMap[c.grp];
     if (it.col) { c.col = null; const r = elRect(cardEl(it.id)); c.x = r.x + 24; c.y = r.y + 24; } else { c.x += 24; c.y += 24; }
     if (c.type === 'board') c.board = cloneBoardDeep(it.board, curId);
     if (c.type === 'column') c.kids = (it.kids || []).map((k) => { const o = find(k); if (!o) return null; const kc = JSON.parse(JSON.stringify(o)); kc.id = uid(); kc.col = c.id; if (kc.type === 'board') kc.board = cloneBoardDeep(o.board, curId); B().items.push(kc); return kc.id; }).filter(Boolean);
@@ -652,10 +830,12 @@ function duplicate() {
 }
 function moveToBoard(ids, bid) {
   const target = C().boards[bid]; if (!target) return;
-  const all = expandIds(ids);
+  const ids2 = new Set(ids); ids.forEach((id) => { const g = find(id); if (g && g.type === 'group') descendants(id).forEach((d) => ids2.add(d)); });
+  const all = expandIds([...ids2]);
   const moving = B().items.filter((i) => all.has(i.id));
-  let n = target.items.filter((i) => !i.col).length;
-  moving.forEach((i) => { if (!i.col) { i.x = 40 + (n % 4) * 40; i.y = 40 + (n % 4) * 40; n++; } if (i.type === 'board' && C().boards[i.board]) C().boards[i.board].parent = bid; });
+  const tops = moving.filter((i) => !i.col); const mx = Math.min(...tops.map((i) => i.x)), my = Math.min(...tops.map((i) => i.y));
+  const n = target.items.filter((i) => !i.col).length, ox = 40 + (n % 5) * 30 - mx, oy = 40 + (n % 5) * 30 - my;
+  moving.forEach((i) => { if (!i.col) { i.x += ox; i.y += oy; } if (i.grp && !all.has(i.grp)) delete i.grp; if (i.type === 'board' && C().boards[i.board]) C().boards[i.board].parent = bid; });
   target.links.push(...B().links.filter((l) => all.has(l.from) && all.has(l.to)));
   B().links = B().links.filter((l) => !all.has(l.from) && !all.has(l.to));
   B().items = B().items.filter((i) => !all.has(i.id));
@@ -753,16 +933,24 @@ function onDown(e) {
     return;
   }
   if (t.classList.contains('cn')) { e.preventDefault(); act = { k: 'wire', from: t.closest('.card').dataset.id }; return; }
-  if (t.classList.contains('rs')) { const it = find(t.closest('.card').dataset.id); snap(); e.preventDefault(); act = { k: 'resize', it, sx: e.clientX, ow: it.w || cardEl(it.id).offsetWidth }; return; }
+  if (t.classList.contains('rs')) { const it = find(t.closest('.card').dataset.id); snap(); e.preventDefault(); act = { k: 'resize', it, sx: e.clientX, sy: e.clientY, ow: it.w || cardEl(it.id).offsetWidth, oh: it.h || 200 }; return; }
   const card = t.closest('.card');
   if (card) {
     if (t.closest('.box,button,input,a')) return;
+    // перетягування виділеного тексту
+    const sl = getSelection();
+    if (sl && sl.rangeCount && !sl.isCollapsed && sl.toString().trim()) {
+      const rg = sl.getRangeAt(0), anc = rg.commonAncestorContainer, hostEl = (anc.nodeType === 1 ? anc : anc.parentElement), ce = hostEl && hostEl.closest('[contenteditable]');
+      if (ce && card.contains(ce) && [...rg.getClientRects()].some((r) => e.clientX >= r.left - 2 && e.clientX <= r.right + 2 && e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3)) {
+        e.preventDefault(); act = { k: 'text', sx: e.clientX, sy: e.clientY, range: rg.cloneRange(), ce, card: card.dataset.id, text: sl.toString().trim(), moved: false }; return;
+      }
+    }
     if (t.isContentEditable && document.activeElement === t) return;
     const id = card.dataset.id;
     if (selLink) { selLink = null; drawWires(); }
     if (e.shiftKey) { sel.has(id) ? sel.delete(id) : sel.add(id); updateSelbar(); e.preventDefault(); return; }
     if (!sel.has(id)) { sel = new Set([id]); updateSelbar(); }
-    e.preventDefault();
+    e.preventDefault(); { const gs = getSelection(); if (gs && !t.isContentEditable) gs.removeAllRanges(); }
     const ae = document.activeElement; if (ae && ae.isContentEditable && !card.contains(ae)) ae.blur();
     act = { k: 'drag', sx: e.clientX, sy: e.clientY, moved: false, target: t };
     return;
@@ -788,24 +976,30 @@ function onMove(e) {
       let changed = false;
       [...sel].forEach((id) => { const it = find(id); if (it && it.col) { if (sel.has(it.col)) { sel.delete(id); return; } const r = elRect(cardEl(id)); it.w = Math.round(r.w); detach(it); it.x = r.x; it.y = r.y; changed = true; } });
       if (changed) render();
-      act.items = [...sel].map(find).filter(Boolean);
+      { const ids = new Set(sel); [...sel].forEach((id) => { const g = find(id); if (g && g.type === 'group') descendants(id).forEach((d) => { const x = find(d); if (x && !x.col) ids.add(d); }); }); act.items = [...ids].map(find).filter(Boolean); }
       act.orig = act.items.map((i) => ({ x: i.x, y: i.y }));
       act.items.forEach((i) => { const el = cardEl(i.id); if (el) el.classList.add('dragging'); });
       act.ex = new Set(act.items.map((i) => i.id));
     }
     act.items.forEach((it, k) => { it.x = Math.round(act.orig[k].x + dx); it.y = Math.round(act.orig[k].y + dy); const el = cardEl(it.id); if (el) { el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; } });
     const type = act.items.length === 1 ? act.items[0].type : 'multi';
-    act.drop = dropInfo(e.clientX, e.clientY, act.ex, type);
+    act.drop = act.items.some((i) => i.type === 'group') ? null : dropInfo(e.clientX, e.clientY, act.ex, type);
     if (act.drop && act.drop.col && type === 'multi') act.drop = null;
     showDrop(act.drop); drawWires(); return;
   }
-  if (act.k === 'resize') { const it = act.it; it.w = Math.max(it.type === 'heading' ? 120 : 160, Math.round(act.ow + (e.clientX - act.sx) / z)); cardEl(it.id).style.width = it.w + 'px'; drawWires(); return; }
+  if (act.k === 'resize') { const it = act.it; it.w = Math.max(it.type === 'heading' || it.type === 'snip' ? 80 : 160, Math.round(act.ow + (e.clientX - act.sx) / z)); cardEl(it.id).style.width = it.w + 'px'; if (it.type === 'group') { it.h = Math.max(80, Math.round(act.oh + (e.clientY - act.sy) / z)); cardEl(it.id).style.height = it.h + 'px'; } drawWires(); return; }
+  if (act.k === 'text') {
+    if (!act.moved) { if (Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 5) return; act.moved = true; const g = q('.cv-ghost'); g.textContent = act.text.length > 60 ? act.text.slice(0, 60) + '…' : act.text; g.style.display = 'block'; }
+    const g = q('.cv-ghost'); g.style.left = (e.clientX + 10) + 'px'; g.style.top = (e.clientY + 10) + 'px';
+    const rr = act.range.getBoundingClientRect(), a = elRect({ getBoundingClientRect: () => rr }), p = toWorld(e.clientX, e.clientY), s0 = edgePt(a, p.x, p.y);
+    tempWire = `M${s0.x},${s0.y} L${p.x},${p.y}`; drawWires(); return;
+  }
   if (act.k === 'band') {
     if (!act.moved && Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 3) return; act.moved = true;
     const x = Math.min(e.clientX, act.sx), y = Math.min(e.clientY, act.sy), w = Math.abs(e.clientX - act.sx), hh = Math.abs(e.clientY - act.sy);
     const r = vp.getBoundingClientRect(); Object.assign(band.style, { display: 'block', left: (x - r.left) + 'px', top: (y - r.top) + 'px', width: w + 'px', height: hh + 'px' });
     sel = new Set(act.base);
-    [...layer.children].forEach((c) => { const b = c.getBoundingClientRect(); if (b.left < x + w && b.right > x && b.top < y + hh && b.bottom > y) sel.add(c.dataset.id); });
+    [...layer.children].forEach((c) => { const b = c.getBoundingClientRect(); if (c.classList.contains('t-group') ? (b.left >= x && b.right <= x + w && b.top >= y && b.bottom <= y + hh) : (b.left < x + w && b.right > x && b.top < y + hh && b.bottom > y)) sel.add(c.dataset.id); });
     updateSelbar(); return;
   }
   if (act.k === 'end') {
@@ -846,12 +1040,33 @@ function onUp(e) {
     }
     const d = a.drop; showDrop(null);
     if (d && d.board) { moveToBoard(a.items.map((i) => i.id), d.board); return; }
-    if (d && d.col) { const it = a.items[0]; insertIntoCol(it, d.col, colIndex(d)); }
+    if (d && d.col) { const it = a.items[0]; insertIntoCol(it, d.col, colIndex(d)); delete it.grp; }
+    else regroup(a.items);
     const ids = new Set(a.items.map((i) => i.id));
     B().items = B().items.filter((i) => !ids.has(i.id)).concat(a.items);
     render(); save(); return;
   }
-  if (a.k === 'resize') { save(); drawWires(); return; }
+  if (a.k === 'resize') { if (a.it.grp) { const p = find(a.it.grp); if (p) growGroup(p, itemRect(a.it)); render(); } save(); drawWires(); return; }
+  if (a.k === 'text') {
+    q('.cv-ghost').style.display = 'none'; tempWire = null;
+    if (!a.moved) { a.ce.focus(); const r = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY); if (r && a.ce.contains(r.startContainer)) { const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(r); } drawWires(); return; }
+    const under = document.elementFromPoint(e.clientX, e.clientY), uc = under && under.closest('#cv .card');
+    if ((uc && uc.dataset.id === a.card) || !vp.contains(under)) { drawWires(); return; }
+    snap();
+    const p = toWorld(e.clientX, e.clientY);
+    const it = { id: uid(), type: 'snip', x: Math.round(p.x - 12), y: Math.round(p.y - 14), text: escT(a.text).replace(/\n/g, '<br>') };
+    const src = find(a.card); if (src && src.color && src.color !== 'dark') it.color = src.color;
+    B().items.push(it);
+    let mid = null;
+    if (a.ce.dataset.rich === '1' || a.ce.classList.contains('htx')) {
+      mid = 'm' + uid();
+      try { const mk = document.createElement('span'); mk.className = 'cv-mk'; mk.dataset.m = mid; try { a.range.surroundContents(mk); } catch (_) { mk.append(a.range.extractContents()); a.range.insertNode(mk); } a.ce.dispatchEvent(new Event('input')); a.ce.dispatchEvent(new Event('blur')); } catch (_) { mid = null; }
+    }
+    B().links.push({ id: uid(), from: a.card, to: it.id, mark: mid || undefined, lw: 1.5, head: true });
+    regroup([it]);
+    getSelection().removeAllRanges(); a.ce.blur();
+    sel = new Set([it.id]); selLink = null; render(); save(); return;
+  }
   if (a.k === 'band') { band.style.display = 'none'; return; }
   if (a.k === 'end') {
     const l = a.l, idk = a.end === 'a' ? 'from' : 'to';
@@ -884,7 +1099,7 @@ function build() {
   }, { passive: false });
   q('.cv-top').addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]'); if (!a) return;
-    ({ close, zin: () => zoomCenter(1.2), zout: () => zoomCenter(1 / 1.2), fit, help: () => { const x = q('.cv-help'); x.style.display = x.style.display === 'block' ? 'none' : 'block'; } })[a.dataset.a]();
+    ({ close, switch: () => canvasMenu(a), zin: () => zoomCenter(1.2), zout: () => zoomCenter(1 / 1.2), fit, help: () => { const x = q('.cv-help'); x.style.display = x.style.display === 'block' ? 'none' : 'block'; } })[a.dataset.a]();
   });
   root.querySelectorAll('.cv-tool[data-t]').forEach((tl) => tl.addEventListener('pointerdown', (e) => {
     e.preventDefault(); const type = tl.dataset.t, g = q('.cv-ghost'); let moved = false;
@@ -934,8 +1149,9 @@ function build() {
     if (typing) return;
     e.stopPropagation();
     if (e.code === 'Space') { e.preventDefault(); if (!spaceDown) { spaceDown = true; vp.style.cursor = 'grab'; } return; }
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (selLink) { snap(); B().links = B().links.filter((l) => l.id !== selLink); selLink = null; drawWires(); updateSelbar(); save(); } else delSel(); }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (selLink) { snap(); const L = B().links.find((l) => l.id === selLink); if (L && L.mark) { unmark(L.from, L.mark); render(); } B().links = B().links.filter((l) => l.id !== selLink); selLink = null; drawWires(); updateSelbar(); save(); } else delSel(); }
     if (mod && e.code === 'KeyD') { e.preventDefault(); duplicate(); }
+    if (mod && e.code === 'KeyG') { e.preventDefault(); const g = sel.size === 1 && find([...sel][0]); if (e.shiftKey) { if (g && g.type === 'group') ungroup(g); } else if (sel.size) groupSel(); }
     if (mod && e.code === 'KeyA') { e.preventDefault(); sel = new Set(B().items.filter((i) => !i.col).map((i) => i.id)); updateSelbar(); }
     if (e.key === 'Escape') { if (q('.cv-menu')) closeMenu(); else if (sel.size || selLink) { sel.clear(); selLink = null; updateSelbar(); drawWires(); } else close(); }
     if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomCenter(1.2); }
