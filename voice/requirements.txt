@@ -1,6 +1,0 @@
-faster-whisper>=1.1.0
-sounddevice
-numpy
-keyboard
-pystray
-pillow
