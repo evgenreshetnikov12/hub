@@ -1,3 +1,6 @@
 node_modules/
 src-tauri/target/
 src-tauri/gen/
+voice/.venv/
+voice/voice.log
+voice/__pycache__/
