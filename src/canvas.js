@@ -942,10 +942,10 @@ function onDown(e) {
     if (sl && sl.rangeCount && !sl.isCollapsed && sl.toString().trim()) {
       const rg = sl.getRangeAt(0), anc = rg.commonAncestorContainer, hostEl = (anc.nodeType === 1 ? anc : anc.parentElement), ce = hostEl && hostEl.closest('[contenteditable]');
       if (ce && card.contains(ce) && [...rg.getClientRects()].some((r) => e.clientX >= r.left - 2 && e.clientX <= r.right + 2 && e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3)) {
-        e.preventDefault(); act = { k: 'text', sx: e.clientX, sy: e.clientY, range: rg.cloneRange(), ce, card: card.dataset.id, text: sl.toString().trim(), moved: false }; return;
+        e.preventDefault(); act = { k: 'text', sx: e.clientX, sy: e.clientY, range: rg.cloneRange(), ce, ceIdx: [...card.querySelectorAll('[contenteditable]')].indexOf(ce), card: card.dataset.id, text: sl.toString().trim(), moved: false }; return;
       }
     }
-    if (t.isContentEditable && document.activeElement === t) return;
+    { const ce0 = t.closest('[contenteditable]'); if (ce0 && document.activeElement === ce0) return; } // уже редагуємо: звичайне виділення тексту мишею
     const id = card.dataset.id;
     if (selLink) { selLink = null; drawWires(); }
     if (e.shiftKey) { sel.has(id) ? sel.delete(id) : sel.add(id); updateSelbar(); e.preventDefault(); return; }
@@ -1065,7 +1065,11 @@ function onUp(e) {
     B().links.push({ id: uid(), from: a.card, to: it.id, mark: mid || undefined, lw: 1.5, head: true });
     regroup([it]);
     getSelection().removeAllRanges(); a.ce.blur();
-    sel = new Set([it.id]); selLink = null; render(); save(); return;
+    sel = new Set([it.id]); selLink = null; render(); save();
+    // джерело лишається в режимі редагування: одразу можна виділяти й тягнути наступну фразу
+    const srcEl = cardEl(a.card), ce2 = srcEl && srcEl.querySelectorAll('[contenteditable]')[a.ceIdx];
+    if (ce2) { ce2.focus({ preventScroll: true }); const r2 = document.createRange(); r2.selectNodeContents(ce2); r2.collapse(false); const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(r2); }
+    return;
   }
   if (a.k === 'band') { band.style.display = 'none'; return; }
   if (a.k === 'end') {
