@@ -362,6 +362,12 @@ body:not(.athome) #home{display:none}body.athome .wrap .banner{position:fixed;to
 #home .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;color:var(--mute)}
 #home .days i{display:grid;place-items:center;height:38px;border-radius:10px;background:#EEEDE8;color:#fff;font-style:normal;font-weight:800}#home .days i.on{background:#1D6B40}
 #home .hev{display:flex;gap:10px;cursor:pointer;text-align:left}#home .hev time{width:46px;flex:none;font-weight:700;font-size:13px;padding-top:8px}#home .hev span{flex:1;border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+#home .step{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:#fff;border-radius:16px;padding:10px 16px;box-shadow:var(--sh);flex:none}
+#home .step .it{display:flex;align-items:center;gap:8px;font-weight:600}
+#home .step input{height:36px;border:1px solid #DEDCD4;border-radius:10px;padding:0 8px;background:#fff}
+#home .step .chkb{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #77756D;font-weight:700}
+#home .step .chkb.on{background:#1D6B40;border-color:#1D6B40;color:#fff}
+#home .step .score{margin-left:auto;font-weight:700}
 #home .back{background:#E6ECFB;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600}
 </style>
 </head>
@@ -440,6 +446,7 @@ body:not(.athome) #home{display:none}body.athome .wrap .banner{position:fixed;to
     <div style="display:flex;gap:8px"><button type="button" class="hbtn" data-go="spheres">Сфери й задачі</button><button type="button" class="hbtn" data-go="stickers">Стікери</button></div>
   </header>
   <div id="hBack"></div>
+  <div class="step" id="hStep" aria-label="Мій крок"></div>
   <form class="cap" id="hCap"><input id="hIn" placeholder="Що в голові? Напиши і натисни Enter" aria-label="Нова думка" autocomplete="off"><button>Кинути</button></form>
   <div class="cols">
     <section class="col" id="hToday" aria-label="Три справи"></section>
@@ -2138,8 +2145,20 @@ function hPlannerHtml() {
     ${p.needSph ? `<select data-hf="sid" aria-label="Сфера">${D.spheres.map((s) => `<option value="${s.id}" ${s.id === p.sid ? 'selected' : ''}>Сфера: ${esc(s.name)}</option>`).join('')}</select>` : ''}
     <div style="display:flex;gap:8px"><button type="button" class="hb" data-h="ok" style="flex:1">${p.kind === 'edit' ? 'Зберегти' : 'Додати в день'}</button><button type="button" class="hb gray" data-h="cancel">Скасувати</button></div></div>`;
 }
+// «Мій крок»: D.habit = {wake, bed, start, log: {день: {w, b}}}. Відбій належить вечору: до 18:00 галочка «ліг» рахується за вчора
+const stepBedKey = (now = new Date()) => { const d = new Date(now); if (d.getHours() < 18) d.setDate(d.getDate() - 1); return pdKey(d); };
+function renderStep() {
+  const box = $('#hStep'); if (!box || box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const h = D.habit || {}, log = h.log || {}, today = pdKey(), bk = stepBedKey();
+  const keys = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return pdKey(d); });
+  const n = (f) => keys.filter((k) => log[k] && log[k][f]).length;
+  const day = h.start ? Math.min(14, Math.round((jrParse(today) - jrParse(h.start)) / 864e5) + 1) : 1;
+  const item = (f, k, label, name, val) => `<div class="it"><button type="button" class="chkb ${log[k] && log[k][f] ? 'on' : ''}" data-h="step" data-f="${f}" aria-pressed="${!!(log[k] && log[k][f])}">${log[k] && log[k][f] ? '✓ ' : ''}${label}</button><input type="time" data-st="${name}" value="${esc(val || '')}" aria-label="${name === 'wake' ? 'Час підйому' : 'Час відбою'}"></div>`;
+  box.innerHTML = `<b>Мій крок</b>${item('w', today, 'Встав вчасно', 'wake', h.wake)}${item('b', bk, bk === today ? 'Ліг вчасно' : 'Ліг вчасно (минула ніч)', 'bed', h.bed)}<span class="score">за 14 днів: підйом ${n('w')}, сон ${n('b')}${day < 14 ? ` · день ${day} з 14` : ''}</span>`;
+}
 function renderHome() {
   if (!$('#hToday')) return;
+  renderStep();
   const L = todayItems(), open = hOpenN(), later = hLater(), inbox = D.inbox || [];
   $('#hDate').textContent = new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#hBack').innerHTML = D.back === pdKey() ? '<div class="back"><span>З поверненням. Нічого не прострочено: старе лежить у «Пізніше», обери одну справу.</span><button type="button" class="hb" data-h="backOk">Гаразд</button></div>' : '';
@@ -2168,6 +2187,12 @@ $('#home').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-h]'); if (!b) return;
   const a = b.dataset.h, row = b.closest('[data-id],[data-tid]'), id = row && row.dataset.id, tid = row && row.dataset.tid;
   const ref = tid && todayItems().find((r) => r.tid === tid);
+  if (a === 'step') {
+    const f = b.dataset.f, k = f === 'w' ? pdKey() : stepBedKey(), h = D.habit = D.habit || {};
+    h.log = h.log || {}; h.start = h.start && h.start < k ? h.start : k;
+    const d = h.log[k] = h.log[k] || {}; if (d[f]) delete d[f]; else d[f] = 1;
+    save(); renderStep(); return;
+  }
   if (a === 'done') { const { sp, t } = hTask(ref); setStatus(t, tStatus(t) === 'done' ? firstCol(sp) : 'done'); hRefresh(); return; }
   if (a === 'toLater') { D.today = D.today.filter((r) => r !== ref); (D.later = D.later || []).unshift({ id: uid(), sid: ref.sid, tid }); hRefresh(); return; }
   if (a === 'edit') hPlan = { kind: 'edit', tid, text: hTask(ref).t.text, when: ref.when || '', where: ref.where || '' };
@@ -2208,6 +2233,8 @@ $('#home').addEventListener('click', async (e) => {
   renderHome();
 });
 function alertHome(t) { $('#hBack').innerHTML = `<div class="back" role="status"><span>${esc(t)}</span></div>`; $('#home').scrollTop = 0; }
+$('#home').addEventListener('change', (e) => { const f = e.target.dataset.st; if (!f) return; (D.habit = D.habit || {})[f] = e.target.value; save(); });
+setInterval(renderStep, 60e3);
 $('#home').addEventListener('input', (e) => { const f = e.target.dataset.hf; if (!f || !hPlan) return; hPlan[f] = e.target.value; });
 $('#hCap').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#hIn').value.trim(); if (!v) return; (D.inbox = D.inbox || []).push({ id: uid(), text: v, at: Date.now() }); $('#hIn').value = ''; save(); renderHome(); $('#hIn').focus(); });
 $('#backHome').onclick = () => hShow('home');
