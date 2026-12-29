@@ -332,12 +332,43 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
 .cityres{display:flex;flex-direction:column;gap:2px;margin-top:4px;max-height:230px;overflow:auto}
 .cityres button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 12px;border-radius:10px;background:var(--soft)}
 .cityres button:hover{background:#E6ECFB}.cityres b{font-size:14px}.cityres span{font-size:12.5px;color:var(--mute)}
+/* ---------- головний екран «Сьогодні до трьох» (лежить поверх повного хаба) ---------- */
+#home{position:fixed;inset:0;z-index:40;background:var(--bg);padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+body:not(.athome) #home{display:none}body.athome .wrap .banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:50}
+#home header h1{font-size:28px}
+#home .hbtn{min-height:44px;padding:0 16px;border-radius:12px;background:#fff;border:1px solid #DEDCD4;font-weight:600}
+#home .cap{display:flex;gap:10px}#home .cap input{flex:1;min-width:0;height:56px;border:2px solid var(--ink);border-radius:16px;padding:0 18px;font-size:18px;background:#fff}
+#home .cap button{width:120px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600}
+#home .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;flex:1;min-height:0}
+#home .col{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding:2px}
+#home h2{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}#home h2 .ghost{margin-left:auto}
+#home .htask{display:flex;gap:14px;align-items:center;background:#fff;border-radius:18px;padding:16px;box-shadow:var(--sh)}
+#home .htask.done{background:#DFEEE4}#home .htask.done b{text-decoration:line-through}
+#home .hck{width:44px;height:44px;flex:none;border-radius:50%;border:2px solid #77756D;font-weight:800;font-size:18px}
+#home .done .hck{background:#1D6B40;border-color:#1D6B40;color:#fff}
+#home .htask>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow-wrap:anywhere}#home .htask b{font-size:19px}
+#home .hplan{font-size:14px;color:#4A4A46;font-weight:600;padding:2px 0;text-align:left}
+#home .free{border:2px dashed #B5B3A9;border-radius:18px;padding:18px;color:#4A4A46;font-weight:600}
+#home .hrow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:6px 6px 6px 14px;font-weight:600}#home .hrow>span{flex:1;min-width:0;overflow-wrap:anywhere}#home .hrow small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+#home .hb{min-height:40px;padding:0 12px;border-radius:10px;font-weight:600;font-size:14px;background:#E6EBFB;color:#2447C5}
+#home .hb.pri{background:#2447C5;color:#fff}#home .hb.gray{background:#EEEDE8;color:#4A4A46}
+#home .inb{background:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-weight:600;overflow-wrap:anywhere}#home .inb div{display:flex;gap:8px}#home .inb .hb{flex:1}
+#home .hcard{background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#home .planner{background:var(--ink);color:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#home .planner .chips{display:flex;flex-wrap:wrap;gap:8px}#home .planner .chips button{min-height:40px;padding:0 12px;border-radius:10px;border:2px solid #6B6A64;color:#fff;font-weight:600;font-size:14px}
+#home .planner .chips button.on{background:#fff;color:var(--ink);border-color:#fff}
+#home .planner input,#home .planner select{height:40px;border-radius:10px;border:0;padding:0 12px;background:#fff;color:var(--ink)}
+#home .planner .hb{background:#fff;color:var(--ink)}
+#home .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;color:var(--mute)}
+#home .days i{display:grid;place-items:center;height:38px;border-radius:10px;background:#EEEDE8;color:#fff;font-style:normal;font-weight:800}#home .days i.on{background:#1D6B40}
+#home .hev{display:flex;gap:10px;cursor:pointer;text-align:left}#home .hev time{width:46px;flex:none;font-weight:700;font-size:13px;padding-top:8px}#home .hev span{flex:1;border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+#home .back{background:#E6ECFB;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600}
 </style>
 </head>
-<body>
+<body class="athome">
 <div class="wrap">
   <header>
-    <div><h1 style="display:inline">Мій хаб</h1><span class="date" id="today"></span></div>
+    <div><button type="button" class="pill" id="backHome" style="margin-right:12px">← Сьогодні</button><h1 style="display:inline">Мій хаб</h1><span class="date" id="today"></span></div>
     <div style="display:flex;gap:8px;align-items:center">
       <span class="save" id="saveState"></span>
       <button class="pill pomo" id="pomoBtn" title="Таймер Помодоро" aria-label="Таймер Помодоро"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-4.5 0-8 3-8 7s3.5 7 8 7 8-3 8-7-3.5-7-8-7z" fill="#E5484D"/><path d="M12 7c-1-2-3-2.5-4.5-2 1.5.3 2.5 1 3 2M12 7c1-2 3-2.5 4.5-2-1.5.3-2.5 1-3 2M12 7V3.5" stroke="#2F9E44" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span id="pomoTime">25:00</span></button>
@@ -400,6 +431,20 @@ html:not(.mono) .tdlist{flex:1 1 auto}.tdlist{flex:1 1 0;min-height:0;display:fl
     <section class="zone z-lnk" style="flex:1 1 300px;max-width:350px;padding:0">
       <button type="button" class="lnkbar" id="openLinks" title="Відкрити всі посилання"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><b>Корисні посилання</b><span class="cnt" id="ulCount">0</span><span class="chips" id="ulChips"></span><span class="go">›</span></button>
     </section>
+  </div>
+</div>
+
+<div id="home">
+  <header>
+    <div><h1 style="display:inline">Сьогодні до трьох</h1><span class="date" id="hDate"></span></div>
+    <div style="display:flex;gap:8px"><button type="button" class="hbtn" data-go="spheres">Сфери й задачі</button><button type="button" class="hbtn" data-go="stickers">Стікери</button></div>
+  </header>
+  <div id="hBack"></div>
+  <form class="cap" id="hCap"><input id="hIn" placeholder="Що в голові? Напиши і натисни Enter" aria-label="Нова думка" autocomplete="off"><button>Кинути</button></form>
+  <div class="cols">
+    <section class="col" id="hToday" aria-label="Три справи"></section>
+    <section class="col" id="hInbox" aria-label="Розібрати записане"></section>
+    <section class="col" id="hDay" aria-label="Мій день і тиждень"></section>
   </div>
 </div>
 
@@ -1163,7 +1208,7 @@ function renderWeek() {
   $('#weekRange').textContent = `${days[0].getDate()} ${MON[days[0].getMonth()].slice(0,4)} — ${days[6].getDate()} ${MON[days[6].getMonth()].slice(0,4)}`;
   $('#today').textContent = DFULL[t.getDay()][0].toUpperCase() + DFULL[t.getDay()].slice(1) + ', ' + t.getDate() + ' ' + MON[t.getMonth()];
   $('#dayTitle').textContent = +day === +t ? 'Сьогодні' : DFULL[day.getDay()][0].toUpperCase() + DFULL[day.getDay()].slice(1) + ', ' + day.getDate() + ' ' + MON[day.getMonth()];
-  renderDay(days);
+  renderDay(days); renderHome();
 }
 
 /* ---------- календар: секретна адреса iCal (у програмі), або вбудований Google (у браузері) ---------- */
@@ -1948,7 +1993,8 @@ function jrRollover() {
   // разове перенесення задач, які були додані прямо в щоденник (версія 0.54)
   const n0 = D.journal && D.journal[k], sp0 = D.spheres.find((x) => x.id === (D.current || D.spheres[0]?.id));
   if (n0 && sp0 && (n0.tasks || []).some((t) => !t.moved)) { n0.tasks.filter((t) => !t.moved).forEach((t) => { const nt = { id: uid(), text: t.text, done: false, status: firstCol(sp0) }; if (t.done) setStatus(nt, 'done'); sp0.tasks.push(nt); (D.today = D.today || []).push({ sid: sp0.id, tid: nt.id, since: k }); t.moved = true; }); }
-  if (last && last !== k) { jrSnap(last); D.today = todayItems().filter((r) => { const sp = D.spheres.find((x) => x.id === r.sid); return tStatus(sp.tasks.find((t) => t.id === r.tid)) !== 'done'; }); }
+  if (last && last !== k) { jrSnap(last); D.today = todayItems().filter((r) => { const sp = D.spheres.find((x) => x.id === r.sid); return tStatus(sp.tasks.find((t) => t.id === r.tid)) !== 'done'; });
+    if ((jrParse(k) - jrParse(last)) / 864e5 >= 7) { D.later = [...D.today.map((r) => ({ id: uid(), sid: r.sid, tid: r.tid })), ...(D.later || [])]; D.today = []; D.back = k; } }
   if (last !== k || n0) { D.todayDate = k; save(); renderToday(); if ($('#jrDlg').open) renderJournal(); }
 }
 setInterval(jrRollover, 60e3); setTimeout(jrRollover, 1500);
@@ -2013,7 +2059,7 @@ function renderToday() {
         <button class="x" data-td="rm" aria-label="Прибрати з сьогодні" title="Прибрати з сьогодні (задача лишиться в канбані)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`; }).join('') || '<p class="hint">Перетягни сюди задачі з канбану будь-якої сфери — це твій список на сьогодні.</p>'}</div>
     ${doneN ? '<button class="ghost" data-td="clear" style="align-self:flex-start;font-size:13px">Прибрати виконані</button>' : ''}
     <form class="add tdadd" id="tdAdd"><input id="tdIn" placeholder="Нова задача на сьогодні…" aria-label="Нова задача на сьогодні" autocomplete="off"><button aria-label="Додати">+</button></form>`;
-  tdFit();
+  tdFit(); renderHome();
 }
 function tdFit() {
   const l = document.querySelector('#todayBox .tdlist'); if (!l) return; const n = l.querySelectorAll('.titem').length; l.classList.remove('c1', 'c2'); if (!n) return;
@@ -2060,6 +2106,111 @@ document.addEventListener('click', (e) => {
   if (a === 'rm') { D.today = D.today.filter((r) => r.tid !== t.id); save(); renderToday(); }
   if (a === 'sph') { e.stopPropagation(); sphMenu(b, sp, t); }
 });
+
+/* ---------- головний екран: три справи, записане за день, «пізніше», тиждень ---------- */
+// D.today — той самий список «На сьогодні» (+ when/where), D.inbox — записані думки,
+// D.later — відкладене: {id, text, on?} або посилання на задачу {id, sid, tid}
+let hPlan = null, hPick = false, hCopied = false;
+const hTask = (r) => { const sp = D.spheres.find((x) => x.id === r.sid), t = sp && sp.tasks.find((x) => x.id === r.tid); return t ? { sp, t } : null; };
+const hIsDone = (r) => tStatus(hTask(r).t) === 'done';
+const hOpenN = () => todayItems().filter((r) => !hIsDone(r)).length;
+const hPlanTxt = (r) => [r.when, r.where].filter(Boolean).join(' · ');
+function hLater() {
+  const inToday = new Set(todayItems().map((r) => r.tid)), k = pdKey();
+  D.later = (D.later || []).filter((x) => { if (!x.tid) return true; const f = hTask(x); return f && tStatus(f.t) !== 'done' && !inToday.has(x.tid); });
+  const due = (x) => (x.on && x.on <= k ? 0 : 1);
+  return D.later.map((x) => ({ ...x, text: x.tid ? hTask(x).t.text : x.text, due: !due(x), sph: x.tid ? hTask(x).sp.name : '' })).sort((a, b) => due(a) - due(b));
+}
+function hDoneOn(k) {
+  if (jrAutoDone(k).length) return true;
+  if (k === pdKey()) return todayItems().some(hIsDone);
+  return (((D.journal || {})[k] || {}).snap || []).some((x) => x.done);
+}
+const hWeek = () => [6, 5, 4, 3, 2, 1, 0].map((i) => { const d = new Date(); d.setDate(d.getDate() - i); return { d, on: hDoneOn(pdKey(d)) }; });
+function hPlannerHtml() {
+  const p = hPlan; if (!p) return '';
+  const chips = (key, list) => `<div class="chips">${list.map((v) => `<button type="button" data-h="chip" data-k="${key}" data-v="${v}" class="${p[key] === v ? 'on' : ''}">${v}</button>`).join('')}</div><input data-hf="${key}" value="${esc(p[key])}" placeholder="${key === 'when' ? 'або своє: коли' : 'або своє: де'}" aria-label="${key === 'when' ? 'Коли' : 'Де'}">`;
+  return `<div class="planner"><b>${esc(p.text)}</b><span>Коли?</span>${chips('when', ['Після сніданку', 'Після обіду', 'О 19:00'])}<span>Де?</span>${chips('where', ['Вдома', 'За ПК', 'В дорозі'])}
+    ${p.needSph ? `<select data-hf="sid" aria-label="Сфера">${D.spheres.map((s) => `<option value="${s.id}" ${s.id === p.sid ? 'selected' : ''}>Сфера: ${esc(s.name)}</option>`).join('')}</select>` : ''}
+    <div style="display:flex;gap:8px"><button type="button" class="hb" data-h="ok" style="flex:1">${p.kind === 'edit' ? 'Зберегти' : 'Додати в день'}</button><button type="button" class="hb gray" data-h="cancel">Скасувати</button></div></div>`;
+}
+function renderHome() {
+  if (!$('#hToday')) return;
+  const L = todayItems(), open = hOpenN(), later = hLater(), inbox = D.inbox || [];
+  $('#hDate').textContent = new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#hBack').innerHTML = D.back === pdKey() ? '<div class="back"><span>З поверненням. Нічого не прострочено: старе лежить у «Пізніше», обери одну справу.</span><button type="button" class="hb" data-h="backOk">Гаразд</button></div>' : '';
+  const task = (r) => { const { sp, t } = hTask(r), done = tStatus(t) === 'done';
+    return `<div class="htask ${done ? 'done' : ''}" data-tid="${t.id}" style="border-left:5px solid ${esc(sp.color)}"><button type="button" class="hck" data-h="done" aria-label="${done ? 'Повернути' : 'Виконано'}">${done ? '✓' : ''}</button><div><b>${esc(t.text)}</b><button type="button" class="hplan" data-h="edit">${esc(hPlanTxt(r) || '+ коли і де')}</button></div>${done ? '' : '<button type="button" class="hb gray" data-h="toLater">Пізніше</button>'}</div>`; };
+  const pick = hPick ? D.spheres.flatMap((sp) => sp.tasks.filter((t) => tStatus(t) !== 'done' && !L.some((r) => r.tid === t.id) && !(D.later || []).some((x) => x.tid === t.id)).map((t) => `<div class="hrow" data-tid="${t.id}" data-sid="${sp.id}"><span>${esc(t.text)}<small>${esc(sp.name)}</small></span><button type="button" class="hb" data-h="fromSph">На сьогодні</button></div>`)).join('') || '<p class="hint">У сферах немає інших відкритих задач.</p>' : '';
+  $('#hToday').innerHTML = `<h2>Три справи</h2>${L.map(task).join('')}
+    ${open < 3 ? '<div class="free">Є вільне місце. Візьми щось із «Пізніше» або зі сфер.</div>' : open > 3 ? `<p class="hint">Відкритих уже ${open}. Відклади зайве кнопкою «Пізніше».</p>` : ''}
+    ${hPlannerHtml()}
+    <h2 style="margin-top:8px">Пізніше (${later.length})<button type="button" class="ghost" data-h="pick">${hPick ? 'Сховати задачі сфер' : 'Взяти зі сфер'}</button></h2>${pick}
+    ${later.map((x) => `<div class="hrow" data-id="${x.id}"><span>${esc(x.text)}${x.due ? '<small>відкладено на сьогодні</small>' : x.sph ? `<small>${esc(x.sph)}</small>` : ''}</span><button type="button" class="hb" data-h="fromLater">На сьогодні</button><button type="button" class="x" style="opacity:1" data-h="delLater" aria-label="Прибрати з «Пізніше»">✕</button></div>`).join('')}`;
+  $('#hInbox').innerHTML = `<h2>Розібрати записане (${inbox.length})</h2>${inbox.map((x) => `<div class="inb" data-id="${x.id}"><span>${esc(x.text)}</span><div><button type="button" class="hb pri" data-h="tomorrow">Завтра</button><button type="button" class="hb" data-h="keep">Пізніше</button><button type="button" class="hb gray" data-h="drop">Викинути</button></div></div>`).join('') || '<p class="hint">Порожньо. Записане за день з’явиться тут, о 21:00 нагадаю розібрати.</p>'}`;
+  const evs = eventsOn(new Date()), hasCal = gOn || calUrls().length;
+  const wk = hWeek();
+  $('#hDay').innerHTML = `<h2>Мій день<button type="button" class="ghost" data-h="cal">Календар</button></h2><div class="hcard">${evs.length ? evs.map((e) => `<div class="hev" data-h="cal"><time>${e.all ? 'день' : hm(e.st)}</time><span style="background:${calC(e)[0]}">${esc(e.title)}</span></div>`).join('') : `<p class="hint">${hasCal ? (icsEvents ? 'На сьогодні подій немає.' : 'Завантажую календар…') : 'Календар ще не підключений (Налаштування у «Сфери й задачі»).'}</p>`}</div>
+    <h2 style="margin-top:8px">Тиждень</h2><div class="hcard"><div class="days">${wk.map((x) => `<div><i class="${x.on ? 'on' : ''}">${x.on ? '✓' : ''}</i>${DN[x.d.getDay()]}</div>`).join('')}</div><b>${wk.filter((x) => x.on).length} з 7 днів із зробленим</b><button type="button" class="hb pri" data-h="copy">${hCopied ? 'Скопійовано, встав у чат' : 'Скопіювати підсумок тижня'}</button></div>`;
+}
+function hRefresh() { save(); renderSpheres(); renderMain(); renderHome(); }
+function hShow(where) {
+  document.body.classList.toggle('athome', where === 'home');
+  document.querySelectorAll('.wrap > header, .wrap > .row').forEach((x) => { x.inert = where === 'home'; });
+  if (where === 'home') renderHome(); else { renderStickers(); tdFit(); if (where === 'stickers') $('#stkIn').focus(); }
+}
+$('#home').addEventListener('click', async (e) => {
+  const go = e.target.closest('[data-go]'); if (go) { hShow(go.dataset.go); return; }
+  const b = e.target.closest('[data-h]'); if (!b) return;
+  const a = b.dataset.h, row = b.closest('[data-id],[data-tid]'), id = row && row.dataset.id, tid = row && row.dataset.tid;
+  const ref = tid && todayItems().find((r) => r.tid === tid);
+  if (a === 'done') { const { sp, t } = hTask(ref); setStatus(t, tStatus(t) === 'done' ? firstCol(sp) : 'done'); hRefresh(); return; }
+  if (a === 'toLater') { D.today = D.today.filter((r) => r !== ref); (D.later = D.later || []).unshift({ id: uid(), sid: ref.sid, tid }); hRefresh(); return; }
+  if (a === 'edit') hPlan = { kind: 'edit', tid, text: hTask(ref).t.text, when: ref.when || '', where: ref.where || '' };
+  else if (a === 'fromSph' || a === 'fromLater') {
+    if (hOpenN() >= 3) { setState('Три справи вже є. Заверши або відклади одну.', true); hPlan = null; alertHome('Три справи вже є. Спершу заверши або відклади одну.'); return; }
+    const x = a === 'fromSph' ? { sid: row.dataset.sid, tid } : (D.later || []).find((y) => y.id === id);
+    hPlan = { kind: 'add', later: x.id, sid: x.sid || D.current || D.spheres[0]?.id, tid: x.tid, needSph: !x.tid, text: x.tid ? hTask(x).t.text : x.text, when: '', where: '' };
+    if (!x.tid && !D.spheres.length) { alertHome('Спершу додай хоча б одну сферу.'); hPlan = null; return; }
+  }
+  else if (a === 'chip') hPlan[b.dataset.k] = b.dataset.v;
+  else if (a === 'cancel') hPlan = null;
+  else if (a === 'ok') {
+    const p = hPlan; hPlan = null;
+    if (p.kind === 'edit') { const r = todayItems().find((y) => y.tid === p.tid); if (r) { r.when = p.when.trim(); r.where = p.where.trim(); } }
+    else {
+      let t = p.tid; const sp = D.spheres.find((x) => x.id === p.sid);
+      if (!t) { t = uid(); sp.tasks.push({ id: t, text: p.text, done: false, status: firstCol(sp) }); }
+      (D.today = D.today || []).push({ sid: p.sid, tid: t, since: pdKey(), when: p.when.trim(), where: p.where.trim() });
+      D.later = (D.later || []).filter((x) => x.id !== p.later);
+    }
+    hRefresh(); return;
+  }
+  else if (a === 'tomorrow' || a === 'keep' || a === 'drop') {
+    const x = D.inbox.find((y) => y.id === id); D.inbox = D.inbox.filter((y) => y !== x);
+    if (a === 'drop') { (D.trash = D.trash || []).unshift({ id: x.id, text: x.text, c: 0, deletedAt: Date.now() }); renderTrash(); }
+    else (D.later = D.later || []).push({ id: x.id, text: x.text, ...(a === 'tomorrow' ? { on: pdKey(new Date(Date.now() + 864e5)) } : {}) });
+    save();
+  }
+  else if (a === 'delLater') { const x = D.later.find((y) => y.id === id); D.later = D.later.filter((y) => y !== x); if (!x.tid) { (D.trash = D.trash || []).unshift({ id: x.id, text: x.text, c: 0, deletedAt: Date.now() }); renderTrash(); } save(); }
+  else if (a === 'pick') hPick = !hPick;
+  else if (a === 'backOk') { delete D.back; save(); }
+  else if (a === 'cal') { openCal(new Date(), 'day'); return; }
+  else if (a === 'copy') {
+    const wk = hWeek(), done = [...new Set(wk.flatMap((x) => [...jrAutoDone(pdKey(x.d))]))];
+    const txt = `Мій тиждень: ${wk.filter((x) => x.on).length} з 7 днів із зробленим.${done.length ? '\n' + done.map((x) => '✓ ' + x).join('\n') : ''}`;
+    try { await navigator.clipboard.writeText(txt); hCopied = true; } catch (err) { alertHome('Не вдалося скопіювати.'); return; }
+  }
+  renderHome();
+});
+function alertHome(t) { $('#hBack').innerHTML = `<div class="back" role="status"><span>${esc(t)}</span></div>`; $('#home').scrollTop = 0; }
+$('#home').addEventListener('input', (e) => { const f = e.target.dataset.hf; if (!f || !hPlan) return; hPlan[f] = e.target.value; });
+$('#hCap').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#hIn').value.trim(); if (!v) return; (D.inbox = D.inbox || []).push({ id: uid(), text: v, at: Date.now() }); $('#hIn').value = ''; save(); renderHome(); $('#hIn').focus(); });
+$('#backHome').onclick = () => hShow('home');
+setInterval(() => { // о 21:00 раз на день нагадати розібрати записане
+  const n = (D.inbox || []).length, k = pdKey();
+  if (new Date().getHours() >= 21 && n && localStorage.getItem('hub-eve') !== k) { localStorage.setItem('hub-eve', k); notify('Закрити день', `Записів, які чекають: ${n}`); }
+}, 60e3);
 
 /* ---------- панелька форматування для стікерів ---------- */
 const bar = document.createElement('div'); bar.id = 'fmtBar'; bar.hidden = true;
@@ -2208,7 +2359,7 @@ $('#sExport').onclick = () => { const a = document.createElement('a'); a.href = 
 $('#sImport').onclick = () => $('#sFile').click();
 $('#sFile').onchange = async () => { const f = $('#sFile').files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d.spheres) throw 0; D = d; save(); render(); loadWeather(); $('#settings').close(); } catch (e) { alertBox('Це не файл хаба'); } };
 
-render(); loadWeather(); initDir().then(() => loadIcs());
+render(); hShow('home'); loadWeather(); initDir().then(() => loadIcs());
 /* ---------- автомасштаб: усе вміщається у вікно без прокрутки ---------- */
 const wrapEl = document.querySelector('.wrap');
 let fitT = null;
