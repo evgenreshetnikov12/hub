@@ -1,0 +1,13 @@
+name = "hub-bot"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# Одне маленьке сховище (Durable Object на SQLite, безкоштовний план)
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "HubStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HubStore"]
