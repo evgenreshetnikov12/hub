@@ -348,6 +348,7 @@ body:not(.athome) #home{display:none}body.athome .wrap .banner{position:fixed;to
 #home .done .hck{background:#1D6B40;border-color:#1D6B40;color:#fff}
 #home .htask>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow-wrap:anywhere}#home .htask b{font-size:19px}
 #home .hplan{font-size:14px;color:#4A4A46;font-weight:600;padding:2px 0;text-align:left}
+#home .own{display:flex;gap:8px}#home .own input{flex:1;min-width:0;height:48px;border:2px dashed #77756D;border-radius:14px;padding:0 14px;background:#fff}#home .own input:focus{border-style:solid;border-color:var(--ink);outline:none}#home .own button{min-width:48px;border-radius:14px;background:var(--ink);color:#fff;font-size:22px}
 #home .free{border:2px dashed #B5B3A9;border-radius:18px;padding:18px;color:#4A4A46;font-weight:600}
 #home .hrow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:6px 6px 6px 14px;font-weight:600}#home .hrow>span{flex:1;min-width:0;overflow-wrap:anywhere}#home .hrow small{display:block;font-weight:500;color:var(--mute);font-size:12px}
 #home .hb{min-height:40px;padding:0 12px;border-radius:10px;font-weight:600;font-size:14px;background:#E6EBFB;color:#2447C5}
@@ -2165,11 +2166,13 @@ function renderHome() {
   const task = (r) => { const { sp, t } = hTask(r), done = tStatus(t) === 'done';
     return `<div class="htask ${done ? 'done' : ''}" data-tid="${t.id}" style="border-left:5px solid ${esc(sp.color)}"><button type="button" class="hck" data-h="done" aria-label="${done ? 'Повернути' : 'Виконано'}">${done ? '✓' : ''}</button><div><b>${esc(t.text)}</b><button type="button" class="hplan" data-h="edit">${esc(hPlanTxt(r) || '+ коли і де')}</button></div>${done ? '' : '<button type="button" class="hb gray" data-h="toLater">Пізніше</button>'}</div>`; };
   const pick = hPick ? D.spheres.flatMap((sp) => sp.tasks.filter((t) => tStatus(t) !== 'done' && !L.some((r) => r.tid === t.id) && !(D.later || []).some((x) => x.tid === t.id)).map((t) => `<div class="hrow" data-tid="${t.id}" data-sid="${sp.id}"><span>${esc(t.text)}<small>${esc(sp.name)}</small></span><button type="button" class="hb" data-h="fromSph">На сьогодні</button></div>`)).join('') || '<p class="hint">У сферах немає інших відкритих задач.</p>' : '';
+  const own = $('#hOwn'), ownVal = own ? own.value : '', ownFocus = own && own === document.activeElement;
   $('#hToday').innerHTML = `<h2>Три справи</h2>${L.map(task).join('')}
-    ${open < 3 ? '<div class="free">Є вільне місце. Візьми щось із «Пізніше» або зі сфер.</div>' : open > 3 ? `<p class="hint">Відкритих уже ${open}. Відклади зайве кнопкою «Пізніше».</p>` : ''}
+    ${open < 3 ? '<form class="own" id="hOwnForm"><input id="hOwn" placeholder="Напиши свою справу і натисни Enter" aria-label="Своя справа на сьогодні" autocomplete="off"><button aria-label="Додати справу">+</button></form>' : open > 3 ? `<p class="hint">Відкритих уже ${open}. Відклади зайве кнопкою «Пізніше».</p>` : ''}
     ${hPlannerHtml()}
     <h2 style="margin-top:8px">Пізніше (${later.length})<button type="button" class="ghost" data-h="pick">${hPick ? 'Сховати задачі сфер' : 'Взяти зі сфер'}</button></h2>${pick}
     ${later.map((x) => `<div class="hrow" data-id="${x.id}"><span>${esc(x.text)}${x.due ? '<small>відкладено на сьогодні</small>' : x.sph ? `<small>${esc(x.sph)}</small>` : ''}</span><button type="button" class="hb" data-h="fromLater">На сьогодні</button><button type="button" class="x" style="opacity:1" data-h="delLater" aria-label="Прибрати з «Пізніше»">✕</button></div>`).join('')}`;
+  if ($('#hOwn')) { $('#hOwn').value = ownVal; if (ownFocus) $('#hOwn').focus(); }
   $('#hInbox').innerHTML = `<h2>Розібрати записане (${inbox.length})</h2>${inbox.map((x) => `<div class="inb" data-id="${x.id}"><span>${esc(x.text)}</span><div><button type="button" class="hb pri" data-h="tomorrow">Завтра</button><button type="button" class="hb" data-h="keep">Пізніше</button><button type="button" class="hb gray" data-h="drop">Викинути</button></div></div>`).join('') || '<p class="hint">Порожньо. Записане за день з’явиться тут, о 21:00 нагадаю розібрати.</p>'}`;
   const evs = eventsOn(new Date()), hasCal = gOn || calUrls().length;
   const wk = hWeek();
@@ -2235,6 +2238,13 @@ $('#home').addEventListener('click', async (e) => {
 function alertHome(t) { $('#hBack').innerHTML = `<div class="back" role="status"><span>${esc(t)}</span></div>`; $('#home').scrollTop = 0; }
 $('#home').addEventListener('change', (e) => { const f = e.target.dataset.st; if (!f) return; (D.habit = D.habit || {})[f] = e.target.value; save(); });
 setInterval(renderStep, 60e3);
+$('#home').addEventListener('submit', (e) => {
+  if (e.target.id !== 'hOwnForm') return; e.preventDefault();
+  const v = $('#hOwn').value.trim(); if (!v || hOpenN() >= 3) return;
+  if (!D.spheres.length) { alertHome('Спершу додай хоча б одну сферу.'); return; }
+  hPlan = { kind: 'add', sid: D.current || D.spheres[0].id, needSph: true, text: v, when: '', where: '' };
+  $('#hOwn').value = ''; renderHome(); $('#hToday [data-h=ok]').focus();
+});
 $('#home').addEventListener('input', (e) => { const f = e.target.dataset.hf; if (!f || !hPlan) return; hPlan[f] = e.target.value; });
 $('#hCap').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#hIn').value.trim(); if (!v) return; (D.inbox = D.inbox || []).push({ id: uid(), text: v, at: Date.now() }); $('#hIn').value = ''; save(); renderHome(); $('#hIn').focus(); });
 $('#backHome').onclick = () => hShow('home');
